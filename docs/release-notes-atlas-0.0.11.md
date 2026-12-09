@@ -12,6 +12,8 @@
 
 已通过完整Linux CI、本机Windows可运行回归、原生Komari 1.6.1隔离安装及管理读写／升级回退验证。未来版本通过能力协商并不等于全部版本已逐一实装验证。公开任务无地址元数据且名称未标注地址族时，保留unknown，不通过管理员接口或DNS猜测。
 
+兼容边界：主题在Komari 1.6.2的原生安装及配置保留检查通过，但现有可选回程插件0.4.0自身仍声明仅支持1.6.1，安装到1.6.2会被后端拒绝。本版不修改插件，使用该插件的用户请保留1.6.1；取消主题白名单不等于取消插件自身要求。
+
 完整周期统计仍要求后端保留足够历史；主题不会恢复已丢失记录或改变后端保留策略。回滚可重新上传0.0.10主题，保留原配置。
 
 [完整差异](https://github.com/MagnetOscar/Atlas/compare/atlas-v0.0.10...atlas-v0.0.11) · [验收记录](https://github.com/MagnetOscar/Atlas/blob/atlas-v0.0.11/docs/verification/review-0.0.11.json) · [可选组件单独下载](https://github.com/MagnetOscar/Atlas/releases/tag/atlas-components)
