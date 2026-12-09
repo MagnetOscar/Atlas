@@ -89,6 +89,7 @@ test('Full installer capability and native response contracts', () => {
 
 test('Linux Full package, rollback, private-file and transport regression suites', { skip: process.platform !== 'linux', timeout: 180000 }, () => {
   const root = path.resolve(__dirname, '../..')
+  fs.mkdirSync(path.join(root, 'test-results/full'), { recursive: true })
   for (const [command, args] of [
     ['bun', ['run', 'build']],
     ['python3', ['-B', 'scripts/package-full.py']],
