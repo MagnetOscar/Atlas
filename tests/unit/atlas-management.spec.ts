@@ -1,5 +1,21 @@
 import { expect, test } from '@playwright/test'
 import { helperPresence, managementChanges, nodeBootstrapCommand, parseProbePolicy, stableValue } from '../../src/utils/atlasManagement'
+import { managementCapabilities, parsePluginHealth } from '../../src/utils/atlasManagementProtocol'
+
+test('management probes native method capabilities, not a backend version allowlist', () => {
+  const reads = ['admin:listPlugins', 'admin:getPluginConfiguration', 'public:getPublicSettings']
+  expect(managementCapabilities([...reads, 'admin:setPluginConfiguration', 'admin:setPluginEnabled'])).toEqual({ save: true, enable: true })
+  expect(managementCapabilities([...reads, 'admin:setPluginEnabled'])).toEqual({ save: false, enable: true })
+  expect(managementCapabilities([...reads, 'admin:setPluginConfiguration'])).toEqual({ save: true, enable: false })
+  for (const invalid of [null, {}, ['admin:setPluginEnabled'], [...reads, 1]])
+    expect(managementCapabilities(invalid)).toEqual({ save: false, enable: false })
+})
+
+test('plugin health still rejects unknown protocols, mismatched identities and malformed storage states', () => {
+  expect(parsePluginHealth({ schema: 1, version: 'future-plugin', storage: 'healthy' }, 'future-plugin').storage).toBe('healthy')
+  for (const value of [null, [], { schema: 2, version: 'future-plugin', storage: 'healthy' }, { schema: 1, version: 'other', storage: 'healthy' }, { schema: 1, version: 'future-plugin', storage: 'broken' }])
+    expect(() => parsePluginHealth(value, 'future-plugin')).toThrow()
+})
 
 const UUID = '00000000-0000-4000-8000-000000000001'
 const OTHER = '00000000-0000-4000-8000-000000000002'

@@ -63,6 +63,29 @@ async function createRuntime() {
   }
 }
 
+for (const metric of [false, true]) {
+  test(`address metadata survives the shared ${metric ? 'metric' : 'legacy'} task pipeline`, async () => {
+    const runtime = await createRuntime()
+    runtime.setHandler(async (method) => {
+      if (method === 'public:getPublicPingTasks')
+        return [{ ...TASKS[0], name: '电信 v4', family: 6 }]
+      if (method === 'public:getPingMetricStats')
+        return { stats: metric ? [{ entity_id: UUID, task_id: '1', name: '电信 v4', tags: {}, total: 1, valid: 1, loss: 0, avg: 42 }] : [] }
+      if (method === 'public:queryMetrics')
+        return { series: metric ? ['ping.latency_ms', 'ping.loss'].map(metric_key => ({ metric_key, entity_id: UUID, tags: { task_id: '1' }, points: [{ time: TIME, value: metric_key === 'ping.loss' ? 0 : 42, count: 1 }] })) : [] }
+      if (method === 'common:getRecords')
+        return { records: RECORDS, tasks: [{ ...TASKS[0], name: '电信 v4', target: '2001:db8::1' }] }
+      throw new Error(`Unexpected RPC method: ${method}`)
+    })
+    try {
+      const subscriber = runtime.subscribe()
+      await expect.poll(() => subscriber.stats.taskStats.value[0]?.family).toBe('ipv6')
+      expect(subscriber.stats.taskStats.value[0]?.name).toBe('电信 v4')
+    }
+    finally { await runtime.close() }
+  })
+}
+
 test('Ping abort cancels both return-type keys, not another node', async () => {
   const runtime = await createRuntime()
   const payload = deferred<{ records: PingRecord[], tasks: PingTaskInfo[] }>()

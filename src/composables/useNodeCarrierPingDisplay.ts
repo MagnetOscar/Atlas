@@ -153,6 +153,14 @@ export function useNodeCarrierPingDisplay(
       ? `${taskHint}\n${isZh ? '平均丢包' : 'Average loss'} ${carrier.stats.avgLoss.toFixed(1)}%${volatility}`
       : taskHint
 
+    const familySummary = (['ipv4', 'ipv6', 'unknown'] as const).flatMap((family) => {
+      const group = carrier.families[family]
+      if (!group.taskNames.length)
+        return []
+      const familyLabel = family === 'unknown' ? (isZh ? '地址族未知' : 'Unknown family') : family === 'ipv4' ? 'IPv4' : 'IPv6'
+      return [`${familyLabel}: ${group.hasLatency ? `${Math.round(group.stats.avgLatency)} ms` : '--'} / ${group.stats.hasData ? `${group.stats.avgLoss.toFixed(1)}%` : '--'}`]
+    }).join('\n')
+
     const transitSummary = estimate ? `${transitHistoryLabel}\n${isZh ? '经' : 'Via'} ${estimate.relay}` : ''
     const transitReason = estimate?.reason ? `${transitSummary}\n${estimate.reason}` : ''
     const carrierLatencyText = segment?.carrierLatency == null ? '--' : `${Math.round(segment.carrierLatency)} ms`
@@ -176,8 +184,8 @@ export function useNodeCarrierPingDisplay(
       lossHistory: carrier.stats.history.map(p => p.loss),
       latencyBars,
       lossBars,
-      latencyTooltip: estimate ? transitLatencyTooltip : latencyTooltip,
-      lossTooltip: estimate ? transitLossTooltip : lossTooltip,
+      latencyTooltip: estimate ? transitLatencyTooltip : `${latencyTooltip}\n${familySummary}`,
+      lossTooltip: estimate ? transitLossTooltip : `${lossTooltip}\n${familySummary}`,
     }
   }))
 

@@ -236,6 +236,8 @@ export interface PingRecord {
 
 /** Ping 任务摘要 */
 export interface PingTaskInfo {
+  family?: number | string
+  target?: string
   id: number
   weight?: number
   name: string
@@ -378,6 +380,8 @@ export interface PingMetricStatsParams {
 }
 
 export interface PingMetricTaskStats {
+  family?: number | string
+  target?: string
   entity_id: string
   task_id: string
   name?: string

@@ -1,15 +1,16 @@
 import type { ManagementDraft, ProbePolicy } from '@/utils/atlasManagement'
+import type { ManagementCapabilities, PluginHealth } from '@/utils/atlasManagementProtocol'
 import type { ProbeSnapshot } from '@/utils/routeProbeSnapshot'
 import type { PublicInfo } from '@/utils/rpc'
 import { requirePermission } from '@/services/auth.service'
 import { requestManager } from '@/services/request.service'
 import { getSharedApi } from '@/utils/api'
 import { managementChanges, parseProbePolicy, PROBE_SHORT, stableValue, THEME_SHORT } from '@/utils/atlasManagement'
+import { managementCapabilities, parsePluginHealth } from '@/utils/atlasManagementProtocol'
 import { parseProbeSnapshot } from '@/utils/routeProbeSnapshot'
 import { getSharedRpc } from '@/utils/rpc'
 
 interface NativePlugin { short: string, version: string, enabled: boolean, running: boolean }
-interface PluginHealth { schema: number, version: string, storage: string }
 export interface AtlasManagementState {
   public: PublicInfo
   komariVersion: string
@@ -20,6 +21,7 @@ export interface AtlasManagementState {
   snapshot: ProbeSnapshot
   health: PluginHealth | null
   error: string | null
+  capabilities: ManagementCapabilities
 }
 const ROOT = '/api/enhanced-route-probe/v1'
 let saving = false
@@ -39,28 +41,36 @@ async function resource(name: 'health' | 'snapshot', signal?: AbortSignal): Prom
 }
 async function fetchState(signal?: AbortSignal): Promise<AtlasManagementState> {
   const rpc = getSharedRpc()
-  const [publicInfo, version, plugins, themes] = await Promise.all([
+  const [publicInfo, version, plugins, themes, methods] = await Promise.all([
     rpc.getPublicSettings(),
-    rpc.getPublicVersion(),
+    rpc.getPublicVersion().catch(() => ({ version: 'unknown', hash: '' })),
     rpc.getClient().call<NativePlugin[]>('admin:listPlugins', {}, signal),
     getSharedApi().getThemes(signal),
+    rpc.getClient().call<unknown>('rpc.methods', {}, signal).catch(() => null),
   ])
+  if (!publicInfo || typeof publicInfo.theme !== 'string' || !publicInfo.theme_settings || typeof publicInfo.theme_settings !== 'object' || Array.isArray(publicInfo.theme_settings) || !Array.isArray(plugins) || !Array.isArray(themes))
+    throw new Error('集中管理读取接口或响应结构不兼容；未写入')
   const plugin = (plugins ?? []).find(p => p.short === PROBE_SHORT) ?? null
-  const state: AtlasManagementState = { public: publicInfo, komariVersion: version.version, themeVersion: (themes ?? []).find(t => t.short === THEME_SHORT)?.version ?? null, plugin, config: null, policy: null, snapshot: { nodes: {} }, health: null, error: null }
+  const capabilities = managementCapabilities(methods)
+  const state: AtlasManagementState = { public: publicInfo, komariVersion: version.version, themeVersion: (themes ?? []).find(t => t.short === THEME_SHORT)?.version ?? null, plugin, config: null, policy: null, snapshot: { nodes: {} }, health: null, error: null, capabilities }
   if (!plugin)
     return state
-  const config = await rpc.getClient().call<{ data: Record<string, unknown> }>('admin:getPluginConfiguration', { short: PROBE_SHORT }, signal)
-  state.config = config.data
   try {
+    if (typeof plugin.version !== 'string' || !plugin.version || typeof plugin.running !== 'boolean' || typeof plugin.enabled !== 'boolean')
+      throw new Error('插件清单结构不兼容')
+    const config = await rpc.getClient().call<{ data: Record<string, unknown> }>('admin:getPluginConfiguration', { short: PROBE_SHORT }, signal)
+    if (!config?.data || typeof config.data !== 'object' || Array.isArray(config.data))
+      throw new Error('插件配置响应不兼容')
+    state.config = config.data
     state.policy = parseProbePolicy(config.data)
     if (plugin.running) {
       const [health, raw] = await Promise.all([resource('health', signal), resource('snapshot', signal)])
-      const h = health as PluginHealth
-      if (h.schema !== 1 || h.version !== plugin.version || !['healthy', 'unavailable'].includes(h.storage))
-        throw new Error('插件版本或健康协议不一致')
+      const h = parsePluginHealth(health, plugin.version)
       state.health = h
       state.snapshot = parseProbeSnapshot(raw)
     }
+    if (!capabilities.save && !capabilities.enable)
+      state.error = '后端未提供所需管理能力；仅可读取，请检查 RPC 接口。'
   }
   catch {
     state.error = '插件策略/存储/协议异常；不会把不可用状态当作已检测。请检查版本或官方后台配置。'
@@ -72,7 +82,7 @@ export async function loadAtlasManagement(): Promise<AtlasManagementState> {
   return requestManager.run('atlas:management:load', signal => fetchState(signal), { retryAttempts: 0 })
 }
 export function managementFingerprint(state: AtlasManagementState): string {
-  return stableValue({ theme: state.public.theme, settings: state.public.theme_settings, version: state.themeVersion, plugin: state.plugin, config: state.config })
+  return stableValue({ theme: state.public.theme, settings: state.public.theme_settings, version: state.themeVersion, plugin: state.plugin, config: state.config, capabilities: state.capabilities })
 }
 async function putPlugin(data: Record<string, unknown>, signal?: AbortSignal) {
   await getSharedRpc().getClient().call('admin:setPluginConfiguration', { short: PROBE_SHORT, data }, signal)
@@ -104,8 +114,8 @@ export async function saveAtlasManagement(expected: AtlasManagementState, draft:
       const before = await fetchState(signal)
       if (managementFingerprint(before) !== managementFingerprint(expected))
         throw new Error('配置已被其他操作修改，请刷新后再确认；本次未写入')
-      if (before.public.theme !== THEME_SHORT || !['1.6.0', '1.6.1'].includes(before.komariVersion) || !before.plugin?.running || !before.config || !before.policy || !before.health || before.health.storage !== 'healthy')
-        throw new Error('需要正在运行的兼容插件及当前 Atlas 主题；未写入')
+      if (before.public.theme !== THEME_SHORT || !before.capabilities.save || !before.plugin?.running || !before.config || !before.policy || before.error || !before.health || before.health.storage !== 'healthy')
+        throw new Error('需要后端管理能力、健康的兼容插件及当前 Atlas 主题；未写入')
       const next = managementChanges(before.public.theme_settings, before.config, draft)
       try {
         if (stableValue(next.theme) !== stableValue(before.public.theme_settings))
@@ -113,7 +123,7 @@ export async function saveAtlasManagement(expected: AtlasManagementState, draft:
         if (stableValue(next.plugin) !== stableValue(before.config))
           await putPlugin(next.plugin, signal)
         const after = await fetchState(signal)
-        if (after.public.theme !== THEME_SHORT || stableValue(after.public.theme_settings) !== stableValue(next.theme) || stableValue(after.config) !== stableValue(next.plugin) || after.error)
+        if (after.public.theme !== THEME_SHORT || !after.capabilities.save || after.health?.storage !== 'healthy' || stableValue(after.public.theme_settings) !== stableValue(next.theme) || stableValue(after.config) !== stableValue(next.plugin) || after.error)
           throw new Error('保存后读取校验失败')
         return after
       }
@@ -136,12 +146,12 @@ export async function enableAtlasPlugin(): Promise<AtlasManagementState> {
   await authorize()
   await requestManager.run('atlas:management:enable', async (signal) => {
     const state = await fetchState(signal)
-    if (!state.plugin || !['1.6.0', '1.6.1'].includes(state.komariVersion) || state.public.theme !== THEME_SHORT)
-      throw new Error('请先用统一 CLI 安装兼容的 Atlas 主题与插件')
+    if (!state.plugin || !state.capabilities.enable || !state.policy || state.error || (state.plugin.running && state.health?.storage !== 'healthy') || state.public.theme !== THEME_SHORT)
+      throw new Error('需要后端启用能力及协议兼容的 Atlas 主题与插件')
     await getSharedRpc().getClient().call('admin:setPluginEnabled', { short: PROBE_SHORT, enabled: true, approved: true }, signal)
   }, { retryAttempts: 0 })
   const result = await loadAtlasManagement()
-  if (!result.plugin?.running || !result.health)
+  if (!result.plugin?.running || result.health?.storage !== 'healthy' || result.error)
     throw new Error('插件启用后仍未通过健康读取，请检查官方后台')
   return result
 }
