@@ -8,6 +8,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest.mock import patch
 
@@ -72,6 +73,18 @@ class ReleaseTests(unittest.TestCase):
             (source / 'runTcpQuality-core.sh').write_bytes(b'local modification')
             with self.assertRaisesRegex(ValueError, 'has changed'):
                 upstream.verify_source(source, hashes)
+
+    def test_latest_without_optional_license_file_still_requires_all_runtime_sources(self):
+        value = self.resolve(self.release())
+        def response(url, *args):
+            if url.endswith('/LICENSE'):
+                raise urllib.error.HTTPError(url, 404, 'Not Found', {}, None)
+            return b'current official source'
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(upstream, 'request', side_effect=response):
+                hashes = upstream.download_source(value, Path(directory) / 'source')
+            self.assertEqual(set(hashes), set(upstream.SOURCE_FILES))
+            upstream.verify_source(Path(directory) / 'source', hashes)
 
     @unittest.skipUnless(os.name == 'posix', 'private runtime modes and symlink extraction need POSIX')
     def test_prepare_latest_switch_is_atomic_and_failed_update_keeps_previous(self):

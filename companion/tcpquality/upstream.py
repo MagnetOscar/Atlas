@@ -9,11 +9,13 @@ import os
 import re
 import urllib.parse
 import urllib.request
+import urllib.error
 from pathlib import Path
 
 REPOSITORY = 'ibsgss/TcpQuality'
 API = 'https://api.github.com/repos/' + REPOSITORY
-SOURCE_FILES = ('runTcpQuality.sh', 'runTcpQuality-core.sh', 'runTcpQuality-rootfs.sh', 'LICENSE', 'README.md')
+SOURCE_FILES = ('runTcpQuality.sh', 'runTcpQuality-core.sh', 'runTcpQuality-rootfs.sh', 'README.md')
+OPTIONAL_SOURCE_FILES = ('LICENSE',)
 SHA256 = re.compile(r'^[a-f0-9]{64}$')
 COMMIT = re.compile(r'^(?!0{40}$)[a-f0-9]{40}$')
 ARCHITECTURES = {'x86_64': 'amd64', 'amd64': 'amd64', 'aarch64': 'arm64', 'arm64': 'arm64'}
@@ -99,8 +101,13 @@ def download_asset(resolved, destination):
 def download_source(resolved, directory):
     directory.mkdir(mode=0o700)
     hashes = {}
-    for name in SOURCE_FILES:
-        data = request('https://raw.githubusercontent.com/' + REPOSITORY + '/' + resolved['upstreamCommit'] + '/' + name, 4000000, 'application/octet-stream')
+    for name in SOURCE_FILES + OPTIONAL_SOURCE_FILES:
+        try:
+            data = request('https://raw.githubusercontent.com/' + REPOSITORY + '/' + resolved['upstreamCommit'] + '/' + name, 4000000, 'application/octet-stream')
+        except urllib.error.HTTPError as error:
+            if error.code == 404 and name in OPTIONAL_SOURCE_FILES:
+                continue  # Current upstream does not ship this optional file.
+            raise
         if not data:
             raise ValueError('empty official source file')
         (directory / name).write_bytes(data)
@@ -110,7 +117,7 @@ def download_source(resolved, directory):
 
 
 def verify_source(directory, hashes):
-    if not isinstance(hashes, dict) or set(hashes) != set(SOURCE_FILES):
+    if not isinstance(hashes, dict) or not set(SOURCE_FILES).issubset(hashes) or not set(hashes).issubset(SOURCE_FILES + OPTIONAL_SOURCE_FILES):
         raise ValueError('incomplete resolved upstream source')
     for name, digest in hashes.items():
         file = directory / name
