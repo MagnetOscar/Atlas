@@ -1,0 +1,76 @@
+{
+  "version": "0.0.11",
+  "status": "passed",
+  "source_commit": "95c847df98ab2b2361b98f552978a9402de78758",
+  "accepted_runtime_commit": "265903603cfc3e315a35f9cfa2cf59f0af6adcba",
+  "merged_PR32_commit": "8cdd5a692ee61df420be93bb46cdd26a6f78f217",
+  "reviewedPR": "https://github.com/MagnetOscar/Atlas/pull/32",
+  "scope": "Separate carrier address families and negotiate native management capabilities; preserve layout, authentication, plugin and schedules",
+  "runtimeGitObjectsUnchanged": {
+    "src": "2f556930efbca4d552cd445fe26f181b4e828698",
+    "public": "e1490b4e18a1e0e914cab119a0f6fbb8aa7e260d",
+    "companion": "3c7b69c60c2c1de6739b2904131f11fd91724946",
+    "package.json": "abf385087239923def4030e7a02f0eed73830854",
+    "bun.lock": "b8f3c19a97031c757687b714e1559b6567723d78",
+    "vite.config.ts": "b23f63429e4a80d5ecba0e8fd64a024c3954f903"
+  },
+  "validation": {
+    "linuxQuality": "https://github.com/MagnetOscar/Atlas/actions/runs/48223928633",
+    "linuxVisual": "https://github.com/MagnetOscar/Atlas/actions/runs/48223928524",
+    "LinuxUnitPassed": 453,
+    "LinuxBrowserPassed": 278,
+    "WindowsUnitPassed": 396,
+    "WindowsBrowserPassed": 270,
+    "windowsGap": "Linux-only fcntl route-probe-v2 fixtures cannot run on Windows; complete Linux jobs passed, no fixture or assertion weakened",
+    "evidenceReuse": "Runtime, public assets, companions, dependencies and bundling configuration match the exact accepted PR32 head; subsequent changes are release metadata and records only",
+    "package": {
+      "source_commit": "f775dbce37b3dfd35d00f6fda9c256ed297aaa76",
+      "file": "komari-theme-Atlas-build-f775dbc.zip",
+      "sha256": "755252c8a9ca5bc42de419816aa9acb5f91ca8d2116d5defcee7d04ee027b95b",
+      "version": "0.0.11",
+      "mode": "production",
+      "dirty": false,
+      "entries": 785,
+      "contract": "komari-theme.json, preview.png and dist/ only; licenses included; verify-theme.py --release passed"
+    },
+    "nativeIntegration": {
+      "status": "passed",
+      "source_commit": "f775dbce37b3dfd35d00f6fda9c256ed297aaa76",
+      "backendVersion": "1.6.1",
+      "backendSHA256": "0c6e73c42ac166d34562e57037007a21692599e9e868ddae18217691e0f5d932",
+      "candidateSHA256": "755252c8a9ca5bc42de419816aa9acb5f91ca8d2116d5defcee7d04ee027b95b",
+      "baselineSHA256": "9d7dcc3fba73521dd31f312c316d07436357fe17bcdd8ea99eb408ff66e666cb",
+      "pluginSHA256": "3cd2fceee4f7436c371fe0fbf221024c12cd1564de7764741a2a0fe15d908ef2",
+      "checks": [
+        "official 1.6.1 loopback backend and native administrator authentication",
+        "native chunked candidate installation preserves complete existing settings",
+        "actual theme management source negotiates native rpc.methods and plugin protocol",
+        "real authenticated management save and exact configuration readback; collection stays disabled",
+        "native downgrade and re-upgrade preserve all theme settings and plugin policy",
+        "expired administrator session refuses actual management access"
+      ],
+      "network": "loopback only; no Agent, TQ or real probes",
+      "productionTouched": false
+    },
+    "native162": {
+      "status": "partial",
+      "backendSHA256": "a993501875f36c586b849e13aba6278f3177b5b88097361851a2623d5b808fb1",
+      "passed": [
+        "official native first-run and administrator authentication",
+        "native baseline and candidate theme installation",
+        "complete saved theme settings preserved"
+      ],
+      "blockedAt": "existing optional plugin upload",
+      "exactResponse": "plugin requires komari 1.6.1, running 1.6.2",
+      "note": "No complete management compatibility claim for 1.6.2; unchanged plugin package has its own exact backend requirement. CA stays on 1.6.1."
+    }
+  },
+  "releaseExecution": {
+    "mandatoryLinuxReleaseWorkflowStillRequired": true,
+    "oneThemeZIPOnly": true,
+    "checksumInNotes": true,
+    "componentsUnchanged": true,
+    "productionDeploymentRecordedSeparately": true,
+    "noProductionProbes": true
+  }
+}

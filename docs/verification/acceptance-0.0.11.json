@@ -1,0 +1,36 @@
+{
+  "version": "0.0.11",
+  "status": "passed",
+  "source_commit": "95c847df98ab2b2361b98f552978a9402de78758",
+  "baseline_commit": "ce87497e56cc7161064454cdd651994d93a26199",
+  "scope": "carrier-family-capability-pr32",
+  "branding": {
+    "name": "Atlas"
+  },
+  "checks": {
+    "reset": {
+      "status": "passed",
+      "evidence": "docs/verification/review-0.0.11.json"
+    },
+    "finance": {
+      "status": "passed",
+      "evidence": "docs/verification/review-0.0.11.json"
+    },
+    "sorting": {
+      "status": "passed",
+      "evidence": "docs/verification/review-0.0.11.json"
+    },
+    "display": {
+      "status": "passed",
+      "evidence": "docs/verification/review-0.0.11.json"
+    },
+    "return-route": {
+      "status": "passed",
+      "evidence": "docs/verification/review-0.0.11.json"
+    },
+    "integration": {
+      "status": "passed",
+      "evidence": "docs/verification/review-0.0.11.json"
+    }
+  }
+}
