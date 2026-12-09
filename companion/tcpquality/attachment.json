@@ -1,7 +1,7 @@
 {
   "name": "Atlas Komari TcpQuality Attachment",
-  "version": "0.4.0",
-  "komari": "1.6.1",
+  "version": "0.4.1",
+  "komari": "",
   "nativePlugin": "enhanced-route-probe",
   "upstream": "https://github.com/ibsgss/TcpQuality",
   "upstreamCommit": "db52fc60523320fc4a34b5c369f28be38df21d13",

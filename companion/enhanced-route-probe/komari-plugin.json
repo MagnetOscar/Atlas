@@ -3,9 +3,9 @@
   "short": "enhanced-route-probe",
   "description": "Native-authenticated route relay and Komari TcpQuality attachment results; no shell or system RPC",
   "author": "casiuna; Transit reference: yyy622hhh and Tony Liu (MIT)",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "channel": "stable",
-  "komari": "1.6.1",
+  "komari": "",
   "entry": "script.js",
   "permissions": { "node": true, "allowRoutes": true, "maxHTTPBodyBytes": 16384, "timeout": 10 },
   "configuration": {

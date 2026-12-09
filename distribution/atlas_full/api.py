@@ -1,4 +1,4 @@
-"""Only documented Komari 1.6.0 administrator APIs; never follow redirects."""
+"""Capability-checked native administrator APIs; never follow redirects."""
 import getpass
 import http.cookiejar
 import json
@@ -10,6 +10,26 @@ from .safety import UUID, Refused, origin, private_bytes
 ROOT = '/api/enhanced-route-probe/v1'
 SHORT = 'enhanced-route-probe'
 THEME = 'Atlas'
+BACKEND_CONTRACT = {
+    'mode': 'capabilities',
+    'rpc': 'jsonrpc-2.0',
+    'upload': 'native-chunked-v1',
+    'pluginHealthSchema': 1,
+    'requiredMethods': [
+        'public:getPublicSettings', 'admin:listPlugins',
+        'admin:getPluginConfiguration', 'admin:setPluginConfiguration',
+        'admin:setPluginEnabled', 'admin:deletePlugin', 'admin:editSettings',
+    ],
+}
+
+
+def verify_backend_capabilities(api):
+    """Read-only discovery before writes, including compensating rollback."""
+    methods = api.rpc('rpc.methods')
+    if not isinstance(methods, list) or len(methods) > 10000 or any(not isinstance(m, str) for m in methods):
+        raise Refused('invalid-native-capability-response; no-write')
+    if not set(BACKEND_CONTRACT['requiredMethods']).issubset(methods):
+        raise Refused('missing-native-management-capability; no-write')
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):

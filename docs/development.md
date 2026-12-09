@@ -2,6 +2,8 @@
 
 Atlas 是 Vue 3 + TypeScript + Vite 构建的 Komari 静态主题，消费 Server/Agent 数据；可选回程组件位于 companion/。
 
+后端升级按[实际能力与协议兼容规则](backend-compatibility.md)处理，不新增软件版本白名单；保持 schema、身份、权限和来源校验。
+
 ## 环境与命令
 
 依赖以 bun.lock 和 package.json 为准。CI 使用 Bun **1.3.14**、Node.js **24**、Linux。

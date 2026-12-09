@@ -1,5 +1,7 @@
 # Atlas 当前交接
 
+- 2026-12-09 当前授权：全面检查并修复后端／组件软件版本白名单，按实际能力及协议判断兼容。分支 `fix/backend-capability-contracts`；回程插件与TQ源组件补丁为0.4.1，主题版本暂不变。移除插件精确Komari要求、Full工具1.6.0门禁与TQ0.4.0独占，保留schema、权限、身份、来源哈希、回滚及包校验。当前仅提交修复PR，不覆盖已发布附件或部署生产；线上0.4.0需后续单独升级插件才能解除旧清单限制。完整规则见 `docs/backend-compatibility.md`，验证记录随PR补齐。原Atlas脏UI工作树保持不动。
+
 - 2026-12-09 最新授权：补齐PR32 Linux CI后合并、正式发版并部署CA。PR32最终源码265903603cfc3e315a35f9cfa2cf59f0af6adcba通过Linux Code Quality（453项单元／组件及附件验证）与Visual Regression（278项），合并为8cdd5a692ee61df420be93bb46cdd26a6f78f217。候选已通过原生Komari1.6.1回环安装、真实管理保存、升级回退及会话失效检查；无Agent/TQ或生产操作。正在独立release/atlas-v0.0.11准备版本及发行记录，运行时不再更改；最终验收来源与边界见review-0.0.11.json。CA部署仅上传最终正式主题ZIP，保留全部配置、节点排序、插件和采集计划。
 
 - 2026-12-09 当前任务：回应外部PR31，独立分支 `fix/pr31-family-capabilities`，IPv4/IPv6/unknown三网统计分离，以原有提示展示独立结果；版本号不再拦截管理写入，改用原生RPC能力与插件协议校验。保留布局、鉴权、并发冲突与补偿，不发版、不部署、不修改外部PR31。详细范围及Windows/Linux验证边界见 `docs/verification/pr31-family-capabilities.md`。原Atlas工作区未提交UI研究继续保留，不合入本分支。

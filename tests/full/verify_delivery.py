@@ -73,7 +73,8 @@ def main():
         directory = extract(full_path, Path(temporary) / 'Full')
         bundle = Bundle(directory)
         assert bundle.manifest['commit'] == commit and bundle.manifest['dirty'] is False
-        assert bundle.manifest['version'] == version and bundle.manifest['supportedKomari'] == ['1.6.0']
+        from atlas_full.api import BACKEND_CONTRACT
+        assert bundle.manifest['version'] == version and bundle.manifest['backendCompatibility'] == BACKEND_CONTRACT
         assert bundle.manifest['automaticProbeDefault'] is False and bundle.manifest['automaticResultsAccess'] == 'administrator-only'
         for kind in ('theme', 'plugin', 'helper'):
             assert bundle.artifact(kind) == Path(records[kind]['path']).read_bytes()

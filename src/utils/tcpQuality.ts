@@ -2,7 +2,8 @@ import type { ReturnCarrier } from './returnRouteClassification'
 import type { ReturnRouteDisplay } from './returnRoutes'
 
 export const TCPQUALITY_COMMIT = 'db52fc60523320fc4a34b5c369f28be38df21d13'
-const QUALITY_VERSION = /^0\.4\.0(?:\+git\.[0-9a-f]{7,40})?$/
+// Software identity is metadata; the bounded schema/provenance below is the contract.
+const QUALITY_VERSION = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9a-z.-]+)?(?:\+[0-9a-z.-]+)?$/i
 const QUALITY_HASH = /^[a-f0-9]{64}$/
 const QUALITY_TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/
 const QUALITY_LABEL = /^[A-Z0-9][\w .+>/-]{0,47}$/i
@@ -27,7 +28,7 @@ function fields(value: unknown, allowed: string[]): asserts value is Record<stri
 export function parseTcpQuality(input: unknown, uuid: string): TcpQualityReport {
   fields(input, ['schema', 'uuid', 'source', 'scope', 'collectedAt', 'upstreamCommit', 'collectorVersion', 'reportHash', 'variants'])
   requireQuality(input.schema === 1 && input.uuid === uuid && input.source === 'TcpQuality' && input.scope === 'three-carrier' && input.upstreamCommit === TCPQUALITY_COMMIT)
-  requireQuality(typeof input.collectorVersion === 'string' && QUALITY_VERSION.test(input.collectorVersion))
+  requireQuality(typeof input.collectorVersion === 'string' && input.collectorVersion.length <= 160 && QUALITY_VERSION.test(input.collectorVersion))
   requireQuality(typeof input.reportHash === 'string' && QUALITY_HASH.test(input.reportHash))
   requireQuality(typeof input.collectedAt === 'string' && QUALITY_TIME.test(input.collectedAt) && Number.isFinite(Date.parse(input.collectedAt)) && new Date(input.collectedAt).toISOString() === input.collectedAt)
   fields(input.variants, [...QUALITY_VARIANTS])

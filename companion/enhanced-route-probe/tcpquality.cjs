@@ -5,7 +5,10 @@ const { keys, UUID } = require('./protocol.cjs')
 const UPSTREAM = 'db52fc60523320fc4a34b5c369f28be38df21d13'
 const VARIANTS = ['ipv4', 'ipv6', 'udp4', 'udp6', 'large4']
 const CARRIERS = ['telecom', 'unicom', 'mobile']
-const VERSION = /^0\.4\.0(?:\+git\.[0-9a-f]{7,40})?$/
+// Collector identity is metadata. Schema, provenance and bounded fields below
+// define compatibility; a patch/minor release must not invalidate stored data.
+const VERSION = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9a-z.-]+)?(?:\+[0-9a-z.-]+)?$/i
+const validVersion = value => typeof value === 'string' && value.length <= 160 && VERSION.test(value)
 const HASH = /^[a-f0-9]{64}$/
 const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/
 const LABEL = /^[A-Z0-9][\w .+>/-]{0,47}$/i
@@ -18,7 +21,7 @@ function assert(value) {
 function normalizeQuality(report, uuid, now = Date.now(), live = true) {
   keys(report, ['schema', 'uuid', 'source', 'scope', 'collectedAt', 'upstreamCommit', 'collectorVersion', 'reportHash', 'variants'])
   assert(report.schema === 1 && UUID.test(uuid) && report.uuid === uuid && report.source === 'TcpQuality' && report.scope === 'three-carrier')
-  assert(report.upstreamCommit === UPSTREAM && VERSION.test(report.collectorVersion))
+  assert(report.upstreamCommit === UPSTREAM && validVersion(report.collectorVersion))
   assert(typeof report.reportHash === 'string' && HASH.test(report.reportHash))
   assert(typeof report.collectedAt === 'string' && TIME.test(report.collectedAt))
   const time = Date.parse(report.collectedAt)
@@ -89,7 +92,7 @@ class QualityCoordinator {
   exportState() { return { schema: 1, reports: this.reports, schedules: this.schedules } }
 
   poll(uuid, config, version, now = Date.now()) {
-    assert(VERSION.test(version))
+    assert(validVersion(version))
     const policy = config.nodes[uuid]
     if (!config.enabled || !policy?.enabled || policy.collector !== 'tcpquality')
       return { schema: 1, job: null, wait_seconds: 60 }
