@@ -1,4 +1,5 @@
 import type { MaybeRefOrGetter } from 'vue'
+import type { PingAddressFamily } from '@/utils/pingAddressFamily'
 import type { PingMetricTaskStats, PingTaskInfo } from '@/utils/rpc'
 import { useThrottleFn } from '@vueuse/core'
 import { computed, onScopeDispose, ref, shallowRef, toValue, watch } from 'vue'
@@ -6,6 +7,7 @@ import { PING_RECORD_MAX_COUNT } from '@/constants/load'
 import { abortPingRecords, loadPingRecordsWithTasks } from '@/services/history.service'
 import { abortPingMetricStats, abortQueryMetrics, loadPingMetricStats, loadPublicPingTasks, queryMetrics } from '@/services/metrics.service'
 import { isPingMetric, normalizeMetricSeriesList, orderPingTasksByBackend, PING_LATENCY_METRIC, PING_LOSS_METRIC, pingTaskId, pingTaskName } from '@/utils/metricSeries'
+import { pingAddressFamily } from '@/utils/pingAddressFamily'
 
 export interface NodePingHistoryPoint {
   time: string
@@ -26,6 +28,7 @@ export interface NodePingTaskStatsState {
   name: string
   stats: NodePingStatsState
   hasLatency: boolean
+  family?: PingAddressFamily
 }
 
 interface PingRecord {
@@ -377,6 +380,8 @@ async function loadPingMetricRecords(nodeUuid: string, hours: number, maxCount?:
       valid: stat.valid,
       loss_approximate: stat.loss_approximate,
       type: stat.type,
+      family: stat.family,
+      target: stat.target,
     })
   }
 
@@ -395,10 +400,14 @@ async function loadPingMetricRecords(nodeUuid: string, hours: number, maxCount?:
   }
 
   const backendTasks = backendTasksResult.status === 'fulfilled' ? backendTasksResult.value : []
+  const backendById = new Map(backendTasks.map(task => [task.id, task]))
 
   return {
     recordsByClient,
-    tasks: orderPingTasksByBackend([...taskMap.values()], backendTasks),
+    tasks: orderPingTasksByBackend(Array.from(taskMap.values(), (task) => {
+      const metadata = backendById.get(task.id)
+      return { ...task, family: metadata?.family ?? task.family, target: metadata?.target ?? task.target }
+    }), backendTasks),
     knownTaskNames: backendTasks.map(task => task.name.trim()),
     source: 'metric',
     metricStats: stats,
@@ -739,6 +748,7 @@ function buildTaskStats(state: SharedPingRecordsState, nodeUuid: string): NodePi
     return [{
       id: taskId,
       name: task?.name?.trim() || metricName || `Task ${taskId}`,
+      family: pingAddressFamily({ ...task, name: task?.name?.trim() || metricName }),
       stats: buildStats(records, metricStats, metricLossPoints),
       hasLatency,
     }]

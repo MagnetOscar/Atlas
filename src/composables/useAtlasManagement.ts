@@ -70,7 +70,7 @@ export function useAtlasManagement(active: MaybeRefOrGetter<boolean> = true) {
     }
     catch {
       state.value = null
-      error.value = '无法读取集中管理；请确认管理员登录、Komari 1.6.0 和插件安装状态。'
+      error.value = '无法读取集中管理；请确认管理员登录、后端管理接口和插件协议。'
     }
     finally {
       busy.value = false

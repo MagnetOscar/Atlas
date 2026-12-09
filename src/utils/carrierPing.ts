@@ -1,4 +1,6 @@
 import type { NodePingHistoryPoint, NodePingStatsState, NodePingTaskStatsState } from '@/composables/useNodePingStats'
+import type { PingAddressFamily } from '@/utils/pingAddressFamily'
+import { pingAddressFamily } from '@/utils/pingAddressFamily'
 
 export type ChinaCarrierKey = 'unicom' | 'telecom' | 'mobile'
 
@@ -13,6 +15,14 @@ export interface NodeCarrierPingStatsState {
   key: ChinaCarrierKey
   labelZh: string
   labelEn: string
+  taskNames: string[]
+  stats: NodePingStatsState
+  hasLatency: boolean
+  family: PingAddressFamily
+  families: Record<PingAddressFamily, CarrierFamilyStats>
+}
+
+export interface CarrierFamilyStats {
   taskNames: string[]
   stats: NodePingStatsState
   hasLatency: boolean
@@ -90,12 +100,20 @@ function aggregateTaskStats(tasks: NodePingTaskStatsState[]): { stats: NodePingS
 export function aggregateChinaCarrierPingStats(taskStats: NodePingTaskStatsState[]): NodeCarrierPingStatsState[] {
   return CHINA_CARRIER_DEFINITIONS.map((definition) => {
     const matchingTasks = taskStats.filter(task => matchChinaCarrier(task.name) === definition.key)
-    const aggregated = aggregateTaskStats(matchingTasks)
+    const families = Object.fromEntries((['ipv4', 'ipv6', 'unknown'] as const).map((family) => {
+      const tasks = matchingTasks.filter(task => pingAddressFamily(task) === family)
+      return [family, { ...aggregateTaskStats(tasks), taskNames: [...new Set(tasks.map(task => task.name))] }]
+    })) as Record<PingAddressFamily, CarrierFamilyStats>
+    // Choose by configured tasks, never by successful samples: keep real 100% loss.
+    const family = families.ipv4.taskNames.length ? 'ipv4' : families.ipv6.taskNames.length ? 'ipv6' : 'unknown'
+    const aggregated = families[family]
     return {
       key: definition.key,
       labelZh: definition.labelZh,
       labelEn: definition.labelEn,
-      taskNames: [...new Set(matchingTasks.map(task => task.name))],
+      family,
+      families,
+      taskNames: aggregated.taskNames,
       stats: aggregated.stats,
       hasLatency: aggregated.hasLatency,
     }

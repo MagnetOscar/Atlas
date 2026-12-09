@@ -174,6 +174,8 @@ export interface PingRecord {
 
 /** Ping 任务信息 */
 export interface PingTask {
+  family?: number | string
+  target?: string
   id: number
   interval: number
   name: string

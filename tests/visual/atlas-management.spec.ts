@@ -10,7 +10,7 @@ const NOW = Date.parse('2026-07-25T12:00:00.000Z')
 const HASH = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim()
 const VERSION = `${helperManifest.version}+git.${HASH}`
 
-async function fixture(page: Page, options: { installed?: boolean, loggedIn?: boolean, dark?: boolean, offline?: boolean, legacy?: boolean, corrupt?: boolean, corruptManual?: boolean } = {}) {
+async function fixture(page: Page, options: { installed?: boolean, loggedIn?: boolean, dark?: boolean, offline?: boolean, legacy?: boolean, corrupt?: boolean, corruptManual?: boolean, backendVersion?: string, missingMethods?: string[], healthSchema?: number, storage?: string, snapshotSchema?: number, running?: boolean } = {}) {
   const state = {
     settings: { themeMode: options.dark ? 'dark' : 'light', hideEarth: true, visitorInfoEnabled: false, rpcTransportMode: 'http', disablePageAnimation: true, transitCarrierPingRules: 'KEEP_RELAY', displayCurrency: 'SGD', unknownFuture: { preserve: true }, returnRouteConfig: options.corruptManual ? '{broken' : '{"version":1,"nodes":{}}' } as Record<string, unknown>,
     config: { enabled: false, nodes: options.corrupt ? '{broken' : JSON.stringify({ [OTHER]: { enabled: false, city: 'shanghai', periodMinutes: 720 } }) },
@@ -18,7 +18,7 @@ async function fixture(page: Page, options: { installed?: boolean, loggedIn?: bo
     privateReads: 0,
     failAfterCommit: false,
     installed: options.installed ?? true,
-    running: true,
+    running: options.running ?? true,
   }
   await installKomariFixture(page, { hideEarth: true, themeShort: 'Atlas', loggedIn: options.loggedIn ?? true, dark: options.dark, themeSettings: state.settings })
   const pub = () => ({ allow_cors: false, custom_body: '', custom_head: '', description: 'EXPLICIT LOCAL MOCK', disable_password_login: false, oauth_enable: false, oauth_provider: '', private_site: false, record_enabled: true, record_preserve_time: 720, ping_record_preserve_time: 720, sitename: 'Komari Visual Lab', theme: 'Atlas', theme_settings: state.settings })
@@ -36,7 +36,9 @@ async function fixture(page: Page, options: { installed?: boolean, loggedIn?: bo
       case 'public:getPublicSettings':
         return result(pub())
       case 'public:getVersion':
-        return result({ version: '1.6.0', hash: 'LOCAL-MOCK' })
+        return result({ version: options.backendVersion ?? '1.6.0', hash: 'LOCAL-MOCK' })
+      case 'rpc.methods':
+        return result(['admin:listPlugins', 'admin:getPluginConfiguration', 'public:getPublicSettings', 'admin:setPluginConfiguration', 'admin:setPluginEnabled'].filter(method => !options.missingMethods?.includes(method)))
       case 'admin:listPlugins':
         state.privateReads++
         return result(state.installed ? [{ short: 'enhanced-route-probe', version: options.legacy ? '0.1.0' : VERSION, enabled: state.running, running: state.running }] : [])
@@ -64,8 +66,8 @@ async function fixture(page: Page, options: { installed?: boolean, loggedIn?: bo
   await page.route('**/api/enhanced-route-probe/v1/*', async (route) => {
     state.privateReads++
     if (route.request().url().endsWith('/health'))
-      return route.fulfill({ json: { schema: 1, version: options.legacy ? '0.1.0' : VERSION, storage: 'healthy' } })
-    return route.fulfill({ json: { schema: 1, nodes: { [UUID]: { enabled: false, state: 'not-detected', registeredAt: NOW - 100000, seenAt: options.offline ? NOW - 200000 : null, helperVersion: options.legacy ? null : VERSION, latest: null } } } })
+      return route.fulfill({ json: { schema: options.healthSchema ?? 1, version: options.legacy ? '0.1.0' : VERSION, storage: options.storage ?? 'healthy' } })
+    return route.fulfill({ json: { schema: options.snapshotSchema ?? 1, nodes: { [UUID]: { enabled: false, state: 'not-detected', registeredAt: NOW - 100000, seenAt: options.offline ? NOW - 200000 : null, helperVersion: options.legacy ? null : VERSION, latest: null } } } })
   })
   return state
 }
@@ -75,6 +77,73 @@ async function open(page: Page) {
   await page.locator('[data-optional-companion] > summary').click()
   await expect(page.locator('[data-atlas-versions]')).toBeVisible()
 }
+
+for (const backendVersion of ['1.6.2', '9.0.0-future', 'custom-build']) {
+  test(`compatible capabilities allow save on backend ${backendVersion}`, async ({ page }) => {
+    const state = await fixture(page, { backendVersion })
+    await open(page)
+    await page.getByRole('textbox', { name: '电信手动覆盖', exact: true }).fill('protocol-checked')
+    await page.getByRole('checkbox', { name: '确认当前管理操作', exact: true }).check()
+    await page.getByRole('button', { name: '保存当前节点及显示设置', exact: true }).click()
+    await expect(page.getByRole('status').filter({ hasText: '已保存并读取确认' })).toBeVisible()
+    expect(state.writes).toContain('plugin-config')
+  })
+}
+
+for (const incompatible of [{ missingMethods: ['admin:setPluginConfiguration', 'admin:setPluginEnabled'] }, { healthSchema: 2 }, { snapshotSchema: 2 }]) {
+  test(`incompatible management is read-only ${JSON.stringify(incompatible)}`, async ({ page }) => {
+    const state = await fixture(page, incompatible)
+    await open(page)
+    await expect(page.getByRole('button', { name: '保存当前节点及显示设置', exact: true })).toBeDisabled()
+    expect(state.writes).toEqual([])
+  })
+}
+
+test('missing save capability rejects the request before a theme or plugin write', async ({ page }) => {
+  const state = await fixture(page, { missingMethods: ['admin:setPluginConfiguration'] })
+  await open(page)
+  await page.getByRole('checkbox', { name: '确认当前管理操作', exact: true }).check()
+  await page.getByRole('button', { name: '保存当前节点及显示设置', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('未写入')
+  expect(state.writes).toEqual([])
+})
+
+test('future backend can enable a stopped plugin only with native capability and healthy protocol readback', async ({ page }) => {
+  const state = await fixture(page, { backendVersion: 'future-build', running: false })
+  await open(page)
+  await page.getByRole('checkbox', { name: '确认当前管理操作', exact: true }).check()
+  await page.getByRole('button', { name: '批准并启用插件服务', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: '插件服务已启用' })).toBeVisible()
+  expect(state.writes).toEqual(['plugin-enabled'])
+})
+
+test('missing native enable capability never sends a mutation', async ({ page }) => {
+  const state = await fixture(page, { running: false, missingMethods: ['admin:setPluginEnabled'] })
+  await open(page)
+  await page.getByRole('checkbox', { name: '确认当前管理操作', exact: true }).check()
+  await page.getByRole('button', { name: '批准并启用插件服务', exact: true }).click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  expect(state.writes).toEqual([])
+})
+
+test('unavailable plugin storage never permits a save', async ({ page }) => {
+  const state = await fixture(page, { storage: 'unavailable' })
+  await open(page)
+  await page.getByRole('checkbox', { name: '确认当前管理操作', exact: true }).check()
+  await page.getByRole('button', { name: '保存当前节点及显示设置', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('未写入')
+  expect(state.writes).toEqual([])
+})
+
+test('expired administrator login blocks save before private reads or writes', async ({ page }) => {
+  const state = await fixture(page)
+  await open(page)
+  await page.route('**/api/me', route => route.fulfill({ json: { logged_in: false } }))
+  await page.getByRole('checkbox', { name: '确认当前管理操作', exact: true }).check()
+  await page.getByRole('button', { name: '保存当前节点及显示设置', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('需要重新登录')
+  expect(state.writes).toEqual([])
+})
 
 test('guest has no manager entry and never requests private plugin data', async ({ page }) => {
   const state = await fixture(page, { loggedIn: false })
