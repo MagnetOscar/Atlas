@@ -8,7 +8,7 @@
 
 ## 安装与后端要求
 
-Komari Server 1.6.1 后台主题管理仅上传本页的 **komari-theme-Atlas-build-*.zip**。包内仅有 komari-theme.json、preview.png、dist/；GitHub 自动 Source code 不是主题安装包。
+Komari Server 1.6.1 后台主题管理仅上传本页的 **komari-theme-Atlas-build-\*.zip**。包内仅有 komari-theme.json、preview.png、dist/；GitHub 自动 Source code 不是主题安装包。
 
 主题 ZIP 不会修改后端指标保留策略。四个流量指标 traffic.up、traffic.down、net.total.up、net.total.down 应保留至少 **36 天**；分钟／五分钟／小时聚合层建议为 **48000 分钟／49000 分钟／840 小时**。仅设置小时层期限不能覆盖指标默认的 1 天限制，已删除的历史无法补回。操作说明见[独立流量周期](https://github.com/MagnetOscar/Atlas/blob/atlas-v0.0.10/docs/traffic-cycles.md)。
 
