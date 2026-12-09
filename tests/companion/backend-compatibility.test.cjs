@@ -100,9 +100,10 @@ test('Linux Full package, rollback, private-file and transport regression suites
   }
 })
 
-test('official TcpQuality latest downloads, prepares and starts its guest shell', { skip: process.platform !== 'linux', timeout: 300000 }, () => {
+test('official TcpQuality latest downloads, prepares and starts its guest shell', { skip: process.platform !== 'linux', timeout: 300000 }, (t) => {
   const root = path.resolve(__dirname, '../..')
   fs.mkdirSync(path.join(root, 'test-results/full'), { recursive: true })
   const r = spawnSync('python3', ['-B', 'tests/integration/tcpquality-latest.py'], { cwd: root, encoding: 'utf8', timeout: 290000, maxBuffer: 2 * 1024 * 1024 })
   assert.equal(r.status, 0, r.stderr || r.stdout || r.error?.message)
+  t.diagnostic(r.stdout.trim())
 })
