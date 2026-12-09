@@ -1,5 +1,7 @@
 # Atlas 当前交接
 
+- 2026-12-09 最新授权：补齐PR32 Linux CI后合并、正式发版并部署CA。PR32最终源码265903603cfc3e315a35f9cfa2cf59f0af6adcba通过Linux Code Quality（453项单元／组件及附件验证）与Visual Regression（278项），合并为8cdd5a692ee61df420be93bb46cdd26a6f78f217。候选已通过原生Komari1.6.1回环安装、真实管理保存、升级回退及会话失效检查；无Agent/TQ或生产操作。正在独立release/atlas-v0.0.11准备版本及发行记录，运行时不再更改；最终验收来源与边界见review-0.0.11.json。CA部署仅上传最终正式主题ZIP，保留全部配置、节点排序、插件和采集计划。
+
 - 2026-12-09 当前任务：回应外部PR31，独立分支 `fix/pr31-family-capabilities`，IPv4/IPv6/unknown三网统计分离，以原有提示展示独立结果；版本号不再拦截管理写入，改用原生RPC能力与插件协议校验。保留布局、鉴权、并发冲突与补偿，不发版、不部署、不修改外部PR31。详细范围及Windows/Linux验证边界见 `docs/verification/pr31-family-capabilities.md`。原Atlas工作区未提交UI研究继续保留，不合入本分支。
 
 - 2026-11-20 当前任务：修复有真实上报却长期“数据不足”的流量统计。保持 UI 布局、重置日历、金额、回程任务和既有发布不变；在干净工作区使用 `fix/traffic-history-coverage`，不触碰用户其他工作区的未提交 UI。
