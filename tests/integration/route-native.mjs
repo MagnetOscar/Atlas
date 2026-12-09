@@ -180,6 +180,7 @@ async function main() {
       const jobId = poll.body.job.id
       qualityReport = qualityFixture(client.uuid, new Date().toISOString())
       qualityReport.collectorVersion = '0.4.1'
+      qualityReport.upstreamCommit = 'a'.repeat(40) // Synthetic different upstream source; not a version whitelist.
       assert.equal((await raw('/result', { kind: 'tcpquality', token: client.token, job_id: 'f'.repeat(48), report: qualityReport }, false)).status, 400)
       const wrong = { ...qualityReport, uuid: '00000000-0000-4000-8000-000000000002' }
       assert.equal((await raw('/result', { kind: 'tcpquality', token: client.token, job_id: jobId, report: wrong }, false)).status, 400)

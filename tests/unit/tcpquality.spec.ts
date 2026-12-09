@@ -9,7 +9,7 @@ const AT = '2026-07-25T11:00:00.000Z'
 
 test('collector software versions do not replace schema and provenance compatibility', () => {
   for (const version of ['0.4.0', '0.4.1+git.1234567', '0.5.0', '9.0.0-rc.1+custom']) {
-    const report = { ...qualityFixture(UUID, AT), collectorVersion: version }
+    const report = { ...qualityFixture(UUID, AT), collectorVersion: version, upstreamCommit: 'a'.repeat(40) }
     expect(parseTcpQuality(report, UUID).collectorVersion).toBe(version)
     expect(parseProbeSnapshot({ schema: 1, nodes: { [UUID]: { enabled: true, state: 'completed', latest: null, quality: report } } }).nodes[UUID]?.quality?.collectorVersion).toBe(version)
   }

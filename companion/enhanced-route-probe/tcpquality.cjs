@@ -2,7 +2,7 @@
 // Atlas's bounded inter-process result contract. No upstream GPL classifier code.
 const { keys, UUID } = require('./protocol.cjs')
 
-const UPSTREAM = 'db52fc60523320fc4a34b5c369f28be38df21d13'
+const COMMIT = /^(?!0{40}$)[a-f0-9]{40}$/
 const VARIANTS = ['ipv4', 'ipv6', 'udp4', 'udp6', 'large4']
 const CARRIERS = ['telecom', 'unicom', 'mobile']
 // Collector identity is metadata. Schema, provenance and bounded fields below
@@ -21,7 +21,7 @@ function assert(value) {
 function normalizeQuality(report, uuid, now = Date.now(), live = true) {
   keys(report, ['schema', 'uuid', 'source', 'scope', 'collectedAt', 'upstreamCommit', 'collectorVersion', 'reportHash', 'variants'])
   assert(report.schema === 1 && UUID.test(uuid) && report.uuid === uuid && report.source === 'TcpQuality' && report.scope === 'three-carrier')
-  assert(report.upstreamCommit === UPSTREAM && validVersion(report.collectorVersion))
+  assert(typeof report.upstreamCommit === 'string' && COMMIT.test(report.upstreamCommit) && validVersion(report.collectorVersion))
   assert(typeof report.reportHash === 'string' && HASH.test(report.reportHash))
   assert(typeof report.collectedAt === 'string' && TIME.test(report.collectedAt))
   const time = Date.parse(report.collectedAt)
@@ -130,4 +130,4 @@ class QualityCoordinator {
     return { ...snapshot, nodes }
   }
 }
-module.exports = { UPSTREAM, VARIANTS, normalizeQuality, QualityCoordinator }
+module.exports = { VARIANTS, normalizeQuality, QualityCoordinator }

@@ -14,7 +14,7 @@ test('collector releases share schema-1 compatibility, including stored reports 
   for (const version of ['0.4.0', '0.4.1+git.1234567', '0.5.0', '9.0.0-rc.1+custom']) {
     const c = new QualityCoordinator(() => 'a'.repeat(48))
     const job = c.poll(UUID, policy, version, now).job
-    const report = { ...qualityFixture(UUID, new Date(now).toISOString()), collectorVersion: version }
+    const report = { ...qualityFixture(UUID, new Date(now).toISOString()), collectorVersion: version, upstreamCommit: 'a'.repeat(40) }
     c.accept(UUID, report, policy, job.id, now)
     const restored = new QualityCoordinator(() => 'b'.repeat(48))
     restored.importState(c.exportState())
@@ -72,4 +72,7 @@ test('reject forged identity, provenance, duplicate provinces, unsafe labels, in
 })
 test('Python attachment parser preserves protocol differences and rejects out-of-scope output', () => {
   execFileSync(process.env.ATLAS_TEST_PYTHON || 'python3', ['tests/companion/test_tcpquality.py'], { cwd: path.resolve(__dirname, '../..'), stdio: 'pipe' })
+})
+test('latest release discovery, dynamic digests, preparation and source integrity', () => {
+  execFileSync(process.env.ATLAS_TEST_PYTHON || 'python3', ['-B', 'tests/companion/test_upstream.py'], { cwd: path.resolve(__dirname, '../..'), stdio: 'pipe' })
 })
