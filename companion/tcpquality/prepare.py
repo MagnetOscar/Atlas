@@ -10,6 +10,8 @@ import tarfile
 import urllib.request
 from pathlib import Path
 
+VERSION = json.loads((Path(__file__).resolve().parent / 'attachment.json').read_text(encoding='utf-8'))['version']
+
 ASSETS = {
     'x86_64': ('amd64', '0014d3b6f352ad74f5b0dfa93bc2137aaefc6dd1ec06e381cea7f1b6e5d29046'),
     'aarch64': ('arm64', '9d2a0de52fbb36e0294360dd19ed45684e7f28b7d32801b6d7869a4b8337e994'),
@@ -38,7 +40,7 @@ def prepare(data):
     arch, digest = ASSETS[platform.machine()]
     archive = data / ('tcpquality-rootfs-' + arch + '.tar.xz')
     if not archive.exists():
-        request = urllib.request.Request('https://github.com/ibsgss/TcpQuality/releases/download/v1beta.latest/' + archive.name, headers={'User-Agent': 'Atlas-Komari-TcpQuality/0.4.0'})
+        request = urllib.request.Request('https://github.com/ibsgss/TcpQuality/releases/download/v1beta.latest/' + archive.name, headers={'User-Agent': 'Atlas-Komari-TcpQuality/' + VERSION})
         with urllib.request.urlopen(request, timeout=90) as response, archive.open('xb') as stream:
             archive.chmod(0o600)
             size = 0
