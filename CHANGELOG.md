@@ -2,6 +2,23 @@
 
 日期为北京时间。仅记录已发布的 Atlas 软件版本；未合并 PR 不算发布内容。上游历史见[归档](docs/archive/upstream-changelog.md)。
 
+## 0.0.11 — 2026-12-09
+
+- 合入PR32，回应PR31：三网IPv4、IPv6及未知地址族分别计算延迟、丢包与历史；保留真实失败、旧任务及原中转链路语义，现有标题提示可查看各组结果。
+- 移除集中管理的后端版本白名单，改用原生RPC能力与插件协议／存储校验；管理员鉴权、冲突检查、回读和补偿保持。
+- 页面布局、样式、账单、流量周期、组件及采集计划不变；只提供主题ZIP，SHA256写进发行说明。
+
+[Release](https://github.com/MagnetOscar/Atlas/releases/tag/atlas-v0.0.11) · [完整差异](https://github.com/MagnetOscar/Atlas/compare/atlas-v0.0.10...atlas-v0.0.11)
+
+## 0.0.10 — 2026-11-20
+
+- 正式收录 PR #28：修复流量查询空聚合层，显示可信的已记录小计，缺失历史不冒充完整周期配额。
+- 保留原 UI、逐节点时区／重置时间及计费方向；闭合历史缓存，近期分钟数据继续刷新。
+- 说明后端四项流量指标须保留至少 36 天；主题 ZIP 不会自动修改后端配置，也不能恢复已删除历史。
+- 本次复用已通过的 PR28 验收，仅更新版本和发行材料；不重复部署、测试或备份。
+
+[Release](https://github.com/MagnetOscar/Atlas/releases/tag/atlas-v0.0.10) · [完整差异](https://github.com/MagnetOscar/Atlas/compare/atlas-v0.0.9...atlas-v0.0.10)
+
 ## 0.0.9 — 2026-11-19
 
 - 合入 PR #26：三网回程展开详情后保持三条运营商行间距，避免摘要区域收缩。
