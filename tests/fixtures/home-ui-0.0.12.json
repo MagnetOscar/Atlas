@@ -1,0 +1,10 @@
+{
+  "authorization": "User 2026-12-10: pause v0.0.12 release, fix issue35 mobile panel width, then release together; preserve all other layout and behavior.",
+  "allowedStyle": "\n.node-card [data-node-ping-bars] > div {\n  width: 100%;\n}\n",
+  "components": {
+    "src/components/NodeCard.vue": "1f6583d2d046bc62bdba81c906eec5187e9711ba17a14a72d4c4d61397d5c91e"
+  },
+  "protectedFiles": {
+    "src/components/NodeCard.vue": "2e8938e22756740710846bc1ccd32f6f3630543d33f1420838180b7ee67a5dd9"
+  }
+}

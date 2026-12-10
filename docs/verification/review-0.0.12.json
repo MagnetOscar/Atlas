@@ -1,0 +1,62 @@
+{
+  "version": "0.0.12",
+  "status": "passed",
+  "source_commit": "4bdcaeb7eae475a895369689de37758c8e2933d6",
+  "compatibility_runtime_commit": "40c6dad563866fe3ab0b4580c1a0883fa2d28d1d",
+  "merged_PR34_commit": "ed02ceebc728f979d9ded54f46548f218e42b6e0",
+  "reviewedPRs": [
+    "https://github.com/MagnetOscar/Atlas/pull/34",
+    "https://github.com/MagnetOscar/Atlas/pull/36"
+  ],
+  "scope": "Capability/protocol-based compatibility with official stable latest Komari and TcpQuality; one explicit mobile panel inner-width CSS rule; preserve authentication, layout, finance, reset and node scheduling",
+  "validation": {
+    "finalWindowsTree": {
+      "node": "24.22.1",
+      "bun": "1.3.14",
+      "lintNonMutating": "passed",
+      "typesAndProductionBuild": "passed",
+      "WindowsUnitPassed": 398,
+      "windowsGap": "Only route-probe-v2.spec.ts is excluded locally because it requires Linux fcntl. Mandatory Linux CI executes the complete suite without exclusions.",
+      "workflowYAMLAndBrowserInstallContract": "passed for both edited workflows"
+    },
+    "mobileUI": {
+      "affectedBrowserTestsPassed": 60,
+      "engines": ["Chromium", "WebKit 26.6"],
+      "UIContractTestsPassed": 85,
+      "evidence": "docs/verification/mobile-panel-width-0.0.12.md",
+      "coverage": "Complete mobile width and existing node-tags/return-route files; 320/390/430/1440 widths, all card sizes, bars/waves, default and intrinsic-shrink layout constraints",
+      "limit": "Modern engine default layouts did not reproduce the reporter's phone. A shrink constraint reproduces the width defect before the rule and passes after it. No actual iPhone/Safari acceptance or screenshot tolerance changes. Issue35 remains open for device feedback."
+    },
+    "reusedPR34Evidence": {
+      "LinuxUnitPassed": 454,
+      "LinuxCompanionNodePassed": 108,
+      "LinuxBrowserPassed": 278,
+      "nativeKomari": ["1.6.1", "1.6.2"],
+      "checks": [
+        "native plugin installation, permission approval, real Agent identity, lease/result authorization, persistence and private/public projection isolation",
+        "native theme install, management capability negotiation, authenticated save/readback, downgrade/re-upgrade and expired-session rejection",
+        "official TQ latest dynamic source/asset resolution, digest and safe extraction, isolated Linux amd64 bash and actual core help"
+      ],
+      "evidence": "docs/verification/backend-capability-audit.md",
+      "reuseBoundary": "Final runtime differs from the accepted PR34 head only by the exact NodeCard inner-width CSS rule. Dependencies, public assets and companion executable source are unchanged. Component archives are from clean merged PR34 source ed02cee. Final Linux CI must validate all current tests before merge and release."
+    },
+    "package": {
+      "file": "komari-theme-Atlas-build-4bdcaeb.zip",
+      "sha256": "9251a7bbb97aa5e0fd5219bb3c2e8aad9f4e9cf8edfa77e4eba5a7dfafcca80d",
+      "mode": "production",
+      "dirty": false,
+      "entries": 785,
+      "contract": "verify-theme.py --release passed; komari-theme.json, preview.png and dist/ only"
+    }
+  },
+  "releaseExecution": {
+    "mandatoryFinalLinuxPRAndReleaseWorkflowsStillRequired": true,
+    "oneThemeZIPOnly": true,
+    "checksumInNotes": true,
+    "componentsPublishedSeparately": true,
+    "productionDeploymentRecordedPrivately": true,
+    "noProductionNetworkProbeInPreflight": true,
+    "ARM64RuntimePreparationStillRequiredOnCA": true,
+    "noClaimOfAllFutureBreakingProtocolsSupported": true
+  }
+}

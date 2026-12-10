@@ -1,0 +1,16 @@
+{
+  "version": "0.0.12",
+  "status": "passed",
+  "source_commit": "4bdcaeb7eae475a895369689de37758c8e2933d6",
+  "baseline_commit": "3080acb",
+  "scope": "PR34 capability-based backend and latest TQ compatibility, plus issue35 mobile panel width",
+  "branding": { "name": "Atlas" },
+  "checks": {
+    "reset": { "status": "passed", "evidence": "docs/verification/review-0.0.12.json" },
+    "finance": { "status": "passed", "evidence": "docs/verification/review-0.0.12.json" },
+    "sorting": { "status": "passed", "evidence": "docs/verification/review-0.0.12.json" },
+    "display": { "status": "passed", "evidence": "docs/verification/review-0.0.12.json" },
+    "return-route": { "status": "passed", "evidence": "docs/verification/review-0.0.12.json" },
+    "integration": { "status": "passed", "evidence": "docs/verification/review-0.0.12.json" }
+  }
+}

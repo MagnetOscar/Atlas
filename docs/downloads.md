@@ -1,6 +1,10 @@
 # Atlas 主题下载
 
-普通安装只下载原生主题 ZIP，在 Komari 1.6.1 后台主题管理上传并启用 Atlas。GitHub 自动 Source code 不是安装包；插件在[独立组件页](components.md)。
+普通安装只下载原生主题 ZIP，在兼容的 Komari 后台主题管理上传并启用 Atlas。GitHub 自动 Source code 不是安装包；插件在[独立组件页](components.md)。
+
+## Atlas v0.0.12
+
+[下载主题 ZIP 与查看 SHA256](https://github.com/MagnetOscar/Atlas/releases/tag/atlas-v0.0.12)。支持按能力判断后端兼容，以及动态官方latest TQ组件；组件仍单独提供。
 
 ## Atlas v0.0.11
 
