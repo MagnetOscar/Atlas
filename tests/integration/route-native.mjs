@@ -1,4 +1,4 @@
-// Real disposable official Komari 1.6.1. Route payloads are explicit synthetic
+// Real disposable official Komari. Route payloads are explicit synthetic
 // evidence; this test never runs traceroute or contacts a production server.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
@@ -12,6 +12,7 @@ import process from 'node:process'
 const { normalizeResult } = createRequire(import.meta.url)('../../companion/enhanced-route-probe/protocol.cjs')
 const PRIVATE_FIELDS = /8\.8\.8\.8|1\.1\.1\.1|helperVersion|lease|token/
 const QUALITY_PRIVATE_FIELDS = /token|job_id|acceptedId|expiresAt|8\.8\.8\.8|1\.1\.1\.1/
+const UNSAFE_REPORT_NAME = /[^a-z\d.-]/gi
 async function main() {
   const binary = resolve(process.argv[2])
   const plugin = resolve(process.argv[3])
@@ -99,7 +100,10 @@ async function main() {
     const login = await request('/api/login', { username, password }, false)
     assert.equal(login.status, 200)
     cookie = login.headers.get('set-cookie').split(';')[0]
-    await check('official 1.6.1 native plugin ZIP upload, approval and module/storage compatibility', async () => {
+    const backendVersion = (await api('/api/version')).version
+    if (process.argv[4])
+      assert.equal(backendVersion, process.argv[4])
+    await check(`official ${backendVersion} native plugin ZIP upload, approval and module/storage compatibility`, async () => {
       const bytes = readFileSync(plugin)
       const init = await api('/api/admin/upload/init', { purpose: 'plugin', filename: 'plugin.zip', size: bytes.length })
       for (let offset = 0, index = 0; offset < bytes.length; offset += init.chunk_size, index++) {
@@ -170,11 +174,13 @@ async function main() {
       config = { ...config, publicSummaryEnabled: true, nodes: JSON.stringify({ [client.uuid]: { enabled: true, city: 'shanghai', periodMinutes: 60, collector: 'tcpquality' } }) }
       await rpc('admin:setPluginConfiguration', { short: 'enhanced-route-probe', data: config })
       const before = (await raw('/checkpoint')).body
-      const poll = await raw('/poll', { token: client.token, helper_version: '0.4.0' }, false)
+      const poll = await raw('/poll', { token: client.token, helper_version: '0.4.1' }, false)
       assert.equal(poll.status, 200)
       assert.equal(poll.body.job.kind, 'tcpquality-three-carrier')
       const jobId = poll.body.job.id
       qualityReport = qualityFixture(client.uuid, new Date().toISOString())
+      qualityReport.collectorVersion = '0.4.1'
+      qualityReport.upstreamCommit = 'a'.repeat(40) // Synthetic different upstream source; not a version whitelist.
       assert.equal((await raw('/result', { kind: 'tcpquality', token: client.token, job_id: 'f'.repeat(48), report: qualityReport }, false)).status, 400)
       const wrong = { ...qualityReport, uuid: '00000000-0000-4000-8000-000000000002' }
       assert.equal((await raw('/result', { kind: 'tcpquality', token: client.token, job_id: jobId, report: wrong }, false)).status, 400)
@@ -198,7 +204,10 @@ async function main() {
       assert.equal((await raw('/summary', undefined, false)).status, 403)
       assert.deepEqual((await raw('/snapshot')).body.nodes[client.uuid].quality, qualityReport)
     })
-    writeFileSync(join(root, 'test-results/route-native.json'), `${JSON.stringify({ kind: 'official-1.6.1-isolated-native-plugin', routeData: 'synthetic; no network probing', checks }, null, 2)}\n`)
+    const report = { kind: 'official-isolated-native-plugin', backendVersion, routeData: 'synthetic; no network probing', checks }
+    const content = `${JSON.stringify(report, null, 2)}\n`
+    writeFileSync(join(root, 'test-results/route-native.json'), content)
+    writeFileSync(join(root, `test-results/route-native-${String(backendVersion).replace(UNSAFE_REPORT_NAME, '_')}.json`), content)
   }
   finally {
     await stop()

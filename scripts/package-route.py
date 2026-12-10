@@ -69,7 +69,7 @@ def main():
     attachment_base = attachment_manifest['version']
     attachment_manifest['version'] += '+git.' + short
     attachment = OUTPUT / f'atlas-komari-tcpquality-{attachment_base}.zip'
-    attachment_files = ['attachment.json', 'attachment.example.json', 'collector.py', 'prepare.py', 'enroll.py', 'README.md', 'LICENSE', 'upstream-lock.json']
+    attachment_files = ['attachment.json', 'attachment.example.json', 'collector.py', 'prepare.py', 'upstream.py', 'enroll.py', 'README.md', 'LICENSE', 'upstream-lock.json']
     attachment_files += ['vendor/' + name for name in ('runTcpQuality.sh', 'runTcpQuality-core.sh', 'runTcpQuality-rootfs.sh', 'LICENSE', 'README.md')]
     with zipfile.ZipFile(attachment, 'w', zipfile.ZIP_DEFLATED) as archive:
         for name in attachment_files + ['BUILD.json']:

@@ -4,9 +4,12 @@ import io
 import tarfile
 import tempfile
 import unittest
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(ROOT / 'companion/tcpquality'))
 spec = importlib.util.spec_from_file_location('attachment', ROOT / 'companion/tcpquality/collector.py')
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
@@ -25,6 +28,11 @@ def source(rows):
 def parse(rows):
     return module.project_csv(source(rows), UUID, '2026-07-25T11:00:00.000Z', False)
 class Contract(unittest.TestCase):
+    def test_latest_source_provenance_is_not_a_compiled_in_version(self):
+        report = module.project_csv(source([ROW]), UUID, '2026-07-25T11:00:00.000Z', False, 'a' * 40)
+        self.assertEqual(report['upstreamCommit'], 'a' * 40)
+        with self.assertRaises(ValueError):
+            module.project_csv(source([ROW]), UUID, '2026-07-25T11:00:00.000Z', False, 'not-a-commit')
     def test_vendored_source_matches_pinned_upstream_bytes(self):
         module.verify_vendor()
     def test_rootfs_guest_absolute_links_remain_inside_private_root(self):

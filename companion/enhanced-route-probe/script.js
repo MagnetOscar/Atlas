@@ -13,6 +13,21 @@ const { ClientRequestLimiter } = require('./request-limits.cjs')
 const { Store } = require('./storage.cjs')
 const { QualityCoordinator } = require('./tcpquality.cjs')
 
+// Empty manifest constraint is supported by Komari. Require the actual host
+// surface before restoring state or registering any route; never infer it from
+// a server version. Request principals remain checked on every private route.
+for (const [module, methods] of [
+  [crypto, ['randomBytes']],
+  [fs, ['mkdirSync', 'existsSync', 'readFileSync', 'unlinkSync', 'writeFileSync', 'renameSync']],
+  [path, ['join']],
+  [server, ['route', 'getConfig']],
+]) {
+  if (!module || methods.some(method => typeof module[method] !== 'function'))
+    throw new Error('incompatible Komari plugin host capabilities')
+}
+if (typeof __storageDir__ !== 'string' || !__storageDir__)
+  throw new Error('private plugin storage unavailable')
+
 const ROOT = '/api/enhanced-route-probe/v1'
 const coordinator = new Coordinator(() => crypto.randomBytes(24).toString('hex'))
 const limiter = new ClientRequestLimiter()

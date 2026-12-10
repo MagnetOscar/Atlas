@@ -6,22 +6,33 @@ window; refuse detected conflicts rather than overwriting another operator.
 import json
 import re
 from pathlib import Path
-from .api import ROOT, SHORT, THEME
+from .api import ROOT, SHORT, THEME, verify_backend_capabilities
 from .bundle import digest, native_zip
 from .safety import Refused, private_bytes, private_directory, save_private
 
 
 def snapshot(api):
     public = api.rpc('public:getPublicSettings')
-    themes = api.rest('/api/admin/theme/list') or []
-    plugins = api.rpc('admin:listPlugins') or []
+    themes = api.rest('/api/admin/theme/list')
+    plugins = api.rpc('admin:listPlugins')
+    if not isinstance(public, dict) or not isinstance(public.get('theme'), str) or not isinstance(public.get('theme_settings'), dict):
+        raise Refused('incompatible-public-settings-response; no-write')
+    if any(not isinstance(items, list) or any(not isinstance(v, dict) for v in items) for items in (themes, plugins)):
+        raise Refused('incompatible-native-module-list; no-write')
     theme = next((v for v in themes if v.get('short') == THEME), None)
     plugin = next((v for v in plugins if v.get('short') == SHORT), None)
+    if theme and (not isinstance(theme.get('version'), str) or not theme['version']):
+        raise Refused('incompatible-native-theme-record; no-write')
+    if plugin and (not isinstance(plugin.get('version'), str) or not plugin['version'] or type(plugin.get('enabled')) is not bool):
+        raise Refused('incompatible-native-plugin-record; no-write')
+    config = api.plugin_config() if plugin else None
+    if plugin and not isinstance(config, dict):
+        raise Refused('incompatible-native-plugin-configuration; no-write')
     return {
         'active': public['theme'],
         'theme': {'version': theme['version']} if theme else None,
         'plugin': {'version': plugin['version'], 'enabled': bool(plugin['enabled'])} if plugin else None,
-        'config': api.plugin_config() if plugin else None,
+        'config': config,
         'activeThemeSettings': public['theme_settings'] if public['theme'] == THEME else None,
     }
 
@@ -120,6 +131,7 @@ def load_journal(directory, api):
 
 
 def restore(api, bundle, directory, journal):
+    verify_backend_capabilities(api)
     before = journal['before']
     current = snapshot(api)
     if current == before and journal['status'] == 'rolled-back':
@@ -181,9 +193,7 @@ def restore(api, bundle, directory, journal):
 
 
 def deploy(api, bundle, operation='install', apply=False, approve=False, backup_dir=None, previous=None, activate=False, helpers_stopped=False):
-    version = api.rpc('public:getVersion')['version']
-    if version not in bundle.manifest['supportedKomari']:
-        raise Refused('unsupported-komari-version; validated-only-on-1.6.0')
+    verify_backend_capabilities(api)
     before = snapshot(api)
     description = plan(bundle, before, operation)
     description['activateTheme'] = bool(activate and operation == 'install')

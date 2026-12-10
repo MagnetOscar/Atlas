@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Komari attachment CLI: pinned upstream process, bounded result projection.
+"""Komari attachment CLI: resolved official upstream, bounded result projection.
 
 Atlas adapter is MIT; vendor/ retains upstream GPL-3.0-only. No daemon or listener.
 """
@@ -23,6 +23,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from upstream import current_runtime, COMMIT
 
 UPSTREAM = 'db52fc60523320fc4a34b5c369f28be38df21d13'
 VARIANTS = ('ipv4', 'ipv6', 'udp4', 'udp6', 'large4')
@@ -72,7 +73,7 @@ def statistic(value, maximum):
         raise ValueError('invalid observed statistic')
     return number
 
-def project_csv(content, uuid, collected_at, ipv6_available):
+def project_csv(content, uuid, collected_at, ipv6_available, upstream_commit=None):
     """No reclassification: keep upstream labels grouped by protocol/province."""
     if len(content) > 2000000 or not UUID.fullmatch(uuid):
         raise ValueError('invalid bounded CSV/identity')
@@ -120,7 +121,10 @@ def project_csv(content, uuid, collected_at, ipv6_available):
         variants[variant] = {'status': 'measured', 'carriers': result}
     if variants['ipv4']['status'] != 'measured':
         raise ValueError('no measured IPv4 observations')
-    report = {'schema': 1, 'uuid': uuid, 'source': 'TcpQuality', 'scope': 'three-carrier', 'collectedAt': collected_at, 'upstreamCommit': UPSTREAM, 'collectorVersion': VERSION, 'reportHash': hashlib.sha256(content).hexdigest(), 'variants': variants}
+    provenance = upstream_commit if upstream_commit is not None else UPSTREAM
+    if not isinstance(provenance, str) or not COMMIT.fullmatch(provenance):
+        raise ValueError('resolved upstream source identity required')
+    report = {'schema': 1, 'uuid': uuid, 'source': 'TcpQuality', 'scope': 'three-carrier', 'collectedAt': collected_at, 'upstreamCommit': provenance, 'collectorVersion': VERSION, 'reportHash': hashlib.sha256(content).hexdigest(), 'variants': variants}
     if len(json.dumps(report, separators=(',', ':')).encode()) > 14500:
         raise ValueError('bounded report exceeded; raw artifacts retained privately')
     return report
@@ -156,24 +160,23 @@ def process_memory(root_pid):
 def collect(cfg):
     import fcntl
     import resource
-    verify_vendor()
     data = Path(cfg['dataDirectory'])
     if data.is_symlink() or data.stat().st_mode & 0o077:
         raise ValueError('private attachment data directory required')
     lock_fd = os.open(data / 'collection.lock', os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
     fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    rootfs = data / 'rootfs'
-    from prepare import ASSETS
-    prepared = json.loads(private(data / 'rootfs-prepared.json'))
-    import platform
-    if not (rootfs / 'bin/bash').exists() or prepared.get('sha256') != ASSETS[platform.machine()][1] or prepared.get('upstreamCommit') != UPSTREAM:
+    rootfs, source, prepared = current_runtime(data)
+    if source == ROOT / 'vendor':
+        verify_vendor()
+    if not (rootfs / 'bin/bash').exists():
         raise ValueError('prepare the verified private rootfs first')
     run_dir = data / ('run-' + dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%SZ'))
     run_dir.mkdir(mode=0o700)
     save_private(run_dir / 'ownership.json', {'component': 'komari-tcpquality-attachment', 'uuid': cfg['uuid']})
     subprocess.run(['/usr/bin/unshare', '--mount', '--propagation', 'private', '/bin/true'], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    env = {'PATH': '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', 'HOME': str(data), 'TERM': 'xterm', 'LANG': 'C.UTF-8', 'LC_ALL': 'C.UTF-8', 'TCPQUALITY_MOUNT_NS': '1', 'TCPQUALITY_RAW_BASE': 'https://raw.githubusercontent.com/ibsgss/TcpQuality/' + UPSTREAM}
-    args = ['/usr/bin/unshare', '--mount', '--propagation', 'private', '/bin/bash', str(ROOT / 'vendor/runTcpQuality-rootfs.sh'), '--rootfs', str(rootfs), '--output', str(run_dir), '--', '--no-rank-upload', '--debug', '-p', '4', '-c', '30']
+    raw_base = 'https://raw.githubusercontent.com/ibsgss/TcpQuality/' + prepared['upstreamCommit']
+    env = {'PATH': '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', 'HOME': str(data), 'TERM': 'xterm', 'LANG': 'C.UTF-8', 'LC_ALL': 'C.UTF-8', 'TCPQUALITY_MOUNT_NS': '1', 'TCPQUALITY_RAW_BASE': raw_base, 'TCPQUALITY_ASSET_BASE': raw_base}
+    args = ['/usr/bin/unshare', '--mount', '--propagation', 'private', '/bin/bash', str(source / 'runTcpQuality-rootfs.sh'), '--rootfs', str(rootfs), '--output', str(run_dir), '--', '--no-rank-upload', '--debug', '-p', '4', '-c', '30']
     ipv6 = bool(subprocess.check_output(['ip', '-6', 'route', 'show', 'default']).strip())
     def limits():
         os.nice(10)
@@ -205,7 +208,7 @@ def collect(cfg):
         if artifact.is_file():
             artifact.chmod(0o600)
     at = dt.datetime.now(dt.timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
-    report = project_csv(paths[0].read_bytes(), cfg['uuid'], at, ipv6)
+    report = project_csv(paths[0].read_bytes(), cfg['uuid'], at, ipv6, prepared['upstreamCommit'])
     save_private(run_dir / 'report.json', report)
     cpu_after = resource.getrusage(resource.RUSAGE_CHILDREN)
     measurement = {'seconds': round(time.monotonic() - start, 2), 'sampledPeakDescendantRSSBytes': peak, 'childCPUSeconds': round(cpu_after.ru_utime + cpu_after.ru_stime - cpu_before.ru_utime - cpu_before.ru_stime, 3), 'exitCode': code, 'newSystemdUnit': False, 'scope': 'three-carrier-only', 'upstreamReportUpload': False, 'speedTests': False, 'ipv6DefaultRoutePresent': ipv6}
@@ -238,7 +241,7 @@ def native(cfg, action, fields):
 
 def publish(cfg, path, job_id):
     report = json.loads(private(path))
-    if report.get('uuid') != cfg['uuid'] or report.get('upstreamCommit') != UPSTREAM or report.get('scope') != 'three-carrier':
+    if report.get('uuid') != cfg['uuid'] or not COMMIT.fullmatch(str(report.get('upstreamCommit', ''))) or report.get('scope') != 'three-carrier':
         raise ValueError('report identity/provenance mismatch')
     if not re.fullmatch(r'[a-f0-9]{48}', job_id):
         raise ValueError('native job binding required')
@@ -248,7 +251,6 @@ def publish(cfg, path, job_id):
     return {'accepted': True, 'collector': 'TcpQuality'}
 
 def run_due(cfg):
-    verify_vendor()
     response = native(cfg, 'poll', {'helper_version': VERSION})
     job = response.get('job')
     if job is None:

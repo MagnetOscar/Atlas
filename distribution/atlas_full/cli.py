@@ -59,7 +59,9 @@ def main():
                 raise Refused('development-bundles-only-on-explicit-literal-loopback')
         bundle = Bundle(args.bundle_dir, allow_development)
         if args.operation == 'inspect':
-            result = {k: bundle.manifest[k] for k in ('product', 'version', 'commit', 'dirty', 'channel', 'modules', 'supportedKomari', 'realTracerouteValidated')}
+            result = {k: bundle.manifest[k] for k in ('product', 'version', 'commit', 'dirty', 'channel', 'modules', 'realTracerouteValidated')}
+            from .api import BACKEND_CONTRACT
+            result['backendCompatibility'] = bundle.manifest.get('backendCompatibility', BACKEND_CONTRACT)
         elif args.operation == 'node':
             if not all([args.panel, args.uuid, args.agent_config, args.prefix, args.state_dir]):
                 raise Refused('node-needs-panel-uuid-agent-config-prefix-state-dir')

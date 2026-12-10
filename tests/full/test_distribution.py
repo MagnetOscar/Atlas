@@ -21,7 +21,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[2]
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / 'distribution'))
-from atlas_full.api import API, ROOT as API_ROOT, SHORT, THEME
+from atlas_full.api import API, ROOT as API_ROOT, SHORT, THEME, BACKEND_CONTRACT
 from atlas_full.bundle import Bundle, digest, helper_members, native_zip, safe_name
 from atlas_full.deploy import deploy, load_journal, restore, snapshot
 from atlas_full.node import enroll, uninstall_node
@@ -36,6 +36,7 @@ class FakeAPI:
     panel = 'http://127.0.0.1:12345'
     def __init__(self):
         self.version = '1.6.0'
+        self.methods = list(BACKEND_CONTRACT['requiredMethods'])
         self.active = 'default'
         self.themes = {}
         self.settings = {'default': {'unrelatedTheme': 'PRESERVE'}, THEME: {'transitCarrierPingRules': 'KEEP', 'currency': 'SGD', 'unknownFuture': {'keep': True}}}
@@ -52,6 +53,8 @@ class FakeAPI:
         self.plugin_defaults = {}
     def rpc(self, method, params=None):
         params = params or {}
+        if method == 'rpc.methods':
+            return self.methods
         if method == 'public:getVersion':
             return {'version': self.version}
         if method == 'public:getPublicSettings':
@@ -158,7 +161,7 @@ class DistributionTests(unittest.TestCase):
                 content = source.read(item.filename)
                 if item.filename == manifest_name:
                     value = json.loads(content)
-                    value['version'] = '1.1.1' if kind == 'theme' else '0.1.0'
+                    value['version'] = '0.0.1' if kind == 'theme' else '0.1.0'
                     if kind == 'theme':
                         new_fields = {'customTagsVisible', 'returnRouteAutoEnabled', 'returnRouteCompanionEnabled', 'returnRouteConfig', 'returnRouteTtlHours', 'returnRoutesVisible', 'trafficCycleConfig'}
                         value['configuration']['data'] = [f for f in value['configuration']['data'] if f.get('key') not in new_fields]
@@ -218,11 +221,20 @@ class DistributionTests(unittest.TestCase):
         with self.assertRaises(Refused):
             deploy(self.api, self.bundle, apply=True, approve=True)
         self.assertEqual(self.api.writes, [])
-    def test_unsupported_backend_refuses_before_any_write(self):
+    def test_missing_backend_capability_refuses_before_any_write(self):
         self.api.version = '1.5.1'
-        with self.assertRaises(Refused):
+        self.api.methods.remove('admin:setPluginConfiguration')
+        with self.assertRaisesRegex(Refused, 'missing-native-management-capability'):
             self.apply()
         self.assertEqual(self.api.writes, [])
+    def test_backend_version_alone_never_blocks_compatible_installation(self):
+        for version in ['1.5.1', '1.6.2', '9.0.0-future', 'custom-build']:
+            with self.subTest(version=version):
+                api = FakeAPI()
+                api.version = version
+                result = deploy(api, self.bundle)
+                self.assertEqual(result['mode'], 'dry-run')
+                self.assertEqual(api.writes, [])
     def test_install_preserves_formal_theme_configuration_and_defaults_off(self):
         old = copy.deepcopy(self.api.settings['Atlas'])
         result = self.apply(activate=True)

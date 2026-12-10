@@ -9,6 +9,24 @@ const UUID = '00000000-0000-4000-8000-000000000001'
 const OTHER = '00000000-0000-4000-8000-000000000002'
 const now = Date.now()
 const policy = { enabled: true, nodes: { [UUID]: { enabled: true, city: 'shanghai', periodMinutes: 60, collector: 'tcpquality' } } }
+
+test('collector releases share schema-1 compatibility, including stored reports and new polling', () => {
+  for (const version of ['0.4.0', '0.4.1+git.1234567', '0.5.0', '9.0.0-rc.1+custom']) {
+    const c = new QualityCoordinator(() => 'a'.repeat(48))
+    const job = c.poll(UUID, policy, version, now).job
+    const report = { ...qualityFixture(UUID, new Date(now).toISOString()), collectorVersion: version, upstreamCommit: 'a'.repeat(40) }
+    c.accept(UUID, report, policy, job.id, now)
+    const restored = new QualityCoordinator(() => 'b'.repeat(48))
+    restored.importState(c.exportState())
+    assert.equal(restored.exportState().reports[UUID].collectorVersion, version)
+  }
+  for (const version of [null, 4, {}, 'custom-build', '<script>', `0.4.1+${'a'.repeat(161)}`]) {
+    const c = new QualityCoordinator(() => 'a'.repeat(48))
+    assert.throws(() => c.poll(UUID, policy, version, now))
+    assert.throws(() => normalizeQuality({ ...qualityFixture(UUID, new Date(now).toISOString()), collectorVersion: version }, UUID, now))
+  }
+  assert.throws(() => normalizeQuality({ ...qualityFixture(UUID, new Date(now).toISOString()), schema: 2, collectorVersion: '0.4.1' }, UUID, now))
+})
 test('native lease enforces one-hour starts, no overlap, replay safety and restart persistence', () => {
   let n = 0
   const c = new QualityCoordinator(() => (++n).toString(16).padStart(48, '0'))
@@ -54,4 +72,7 @@ test('reject forged identity, provenance, duplicate provinces, unsafe labels, in
 })
 test('Python attachment parser preserves protocol differences and rejects out-of-scope output', () => {
   execFileSync(process.env.ATLAS_TEST_PYTHON || 'python3', ['tests/companion/test_tcpquality.py'], { cwd: path.resolve(__dirname, '../..'), stdio: 'pipe' })
+})
+test('latest release discovery, dynamic digests, preparation and source integrity', () => {
+  execFileSync(process.env.ATLAS_TEST_PYTHON || 'python3', ['-B', 'tests/companion/test_upstream.py'], { cwd: path.resolve(__dirname, '../..'), stdio: 'pipe' })
 })

@@ -19,6 +19,7 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'distribution'))
 from atlas_full.bundle import Bundle, digest, helper_members, native_zip
+from atlas_full.api import BACKEND_CONTRACT
 
 
 RELEASE_CHANNEL = 'stable'
@@ -123,7 +124,7 @@ def main():
         'archiveKind': 'full-distribution-inner-zip-not-native-theme-upload',
         'commit': head,
         'dirty': dirty,
-        'supportedKomari': ['1.6.0'],
+        'backendCompatibility': BACKEND_CONTRACT,
         'dependencies': {
             'installer': 'Python >=3.10,<4 on POSIX',
             'helper': 'Linux; Python >=3.10,<4; IPv4 UDP/TCP traceroute; TCP permission is host-dependent; no implicit -A queries',

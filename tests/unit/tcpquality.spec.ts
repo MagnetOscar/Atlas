@@ -6,6 +6,18 @@ import { parseTcpQuality, QUALITY_PROVINCES, qualityAge, qualityGrade, qualityRo
 const { qualityFixture } = createRequire(import.meta.url)('../fixtures/tcpquality.cjs')
 const UUID = '00000000-0000-4000-8000-000000000001'
 const AT = '2026-07-25T11:00:00.000Z'
+
+test('collector software versions do not replace schema and provenance compatibility', () => {
+  for (const version of ['0.4.0', '0.4.1+git.1234567', '0.5.0', '9.0.0-rc.1+custom']) {
+    const report = { ...qualityFixture(UUID, AT), collectorVersion: version, upstreamCommit: 'a'.repeat(40) }
+    expect(parseTcpQuality(report, UUID).collectorVersion).toBe(version)
+    expect(parseProbeSnapshot({ schema: 1, nodes: { [UUID]: { enabled: true, state: 'completed', latest: null, quality: report } } }).nodes[UUID]?.quality?.collectorVersion).toBe(version)
+  }
+  for (const version of [null, 4, {}, 'custom-build', '<script>', `0.4.1+${'a'.repeat(161)}`])
+    expect(() => parseTcpQuality({ ...qualityFixture(UUID, AT), collectorVersion: version }, UUID)).toThrow()
+  for (const patch of [{ schema: 2 }, { upstreamCommit: '0'.repeat(40) }])
+    expect(() => parseTcpQuality({ ...qualityFixture(UUID, AT), collectorVersion: '0.4.1', ...patch }, UUID)).toThrow()
+})
 test('reported CN2GIA remains distinct from mixed large packets and unavailable IPv6', () => {
   const report = parseTcpQuality(qualityFixture(UUID, AT), UUID)
   expect(QUALITY_PROVINCES).toHaveLength(31)

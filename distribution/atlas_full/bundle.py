@@ -7,6 +7,7 @@ import tarfile
 import zipfile
 from pathlib import Path, PurePosixPath
 from .safety import Refused
+from .api import BACKEND_CONTRACT
 
 PLUGIN_FILES = {'komari-plugin.json', 'script.js', 'protocol.cjs', 'storage.cjs', 'request-limits.cjs', 'public-summary.cjs', 'tcpquality.cjs', 'LICENSE', 'BUILD.json'}
 HELPER_FILES = {'enhanced_route_helper.py', 'enhanced_probe_v2.py', 'install.py', 'helper-version.json', 'enhanced-route-helper.service', 'enhanced-route-helper.openrc', 'helper.example.json', 'README.md', 'LICENSE', 'BUILD.json'}
@@ -68,8 +69,17 @@ class Bundle:
         self.directory = Path(directory).absolute()
         self.manifest = json.loads(self.read('full-manifest.json'))
         m = self.manifest
-        if m.get('schema') != 1 or m.get('product') != 'Atlas' or m.get('channel') != RELEASE_CHANNEL or m.get('supportedKomari') != ['1.6.0'] or not re.fullmatch('[0-9a-f]{40}', m.get('commit', '')) or m.get('realTracerouteValidated') is not False:
+        if m.get('schema') != 1 or m.get('product') != 'Atlas' or m.get('channel') != RELEASE_CHANNEL or not re.fullmatch('[0-9a-f]{40}', m.get('commit', '')) or m.get('realTracerouteValidated') is not False:
             raise Refused('unsupported-full-manifest')
+        if 'backendCompatibility' in m:
+            if m['backendCompatibility'] != BACKEND_CONTRACT:
+                raise Refused('unsupported-backend-capability-contract')
+        else:
+            # Old archives remain readable. Their historical tested matrix is
+            # provenance only; live capability/protocol checks decide safety.
+            legacy = m.get('supportedKomari')
+            if not isinstance(legacy, list) or not 1 <= len(legacy) <= 100 or any(not isinstance(v, str) or not 1 <= len(v) <= 160 for v in legacy):
+                raise Refused('missing-backend-capability-contract')
         if m.get('dirty') is not False and not (allow_development and m.get('dirty') is True):
             raise Refused('dirty-development-bundle-not-a-deliverable')
         files = m['files']
