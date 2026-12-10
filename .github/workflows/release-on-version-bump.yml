@@ -50,7 +50,7 @@ jobs:
           python3 tests/feasibility/test_release_scope.py
       - name: Desktop and mobile browser validation
         run: |
-          bunx playwright install --with-deps chromium
+          bunx playwright install --with-deps chromium webkit
           bun run test:visual
       - name: Rebuild production ZIP after visual tests
         run: |
