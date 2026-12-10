@@ -2,9 +2,20 @@
 
 主题本身无需安装以下组件。自动回程需要 **Komari 原生插件 + 每个被测节点的附件**；主题只读取结果。组件不能上传到主题管理。
 
-[独立组件下载页](https://github.com/MagnetOscar/Atlas/releases/tag/atlas-components)收纳现有发行文件，**不发布新组件版本**。文件名、版本、SHA256、源码和许可不变。
+[独立组件下载页](https://github.com/MagnetOscar/Atlas/releases/tag/atlas-components)提供独立组件文件；保留旧版本原字节、SHA256、源码及许可，新增0.4.1不替换旧附件。
 
-## 当前组件 0.4.0
+## 当前组件 0.4.1
+
+适用于Atlas 0.0.12及能力／协议兼容的Komari后端，已实测官方1.6.1及最新1.6.2。新安装／更新从官方latest动态获取匹配源码及rootfs，校验本次发布的实际digest；不锁定旧发行或旧哈希。升级插件与节点附件不会自动改变节点策略或采集时间。
+
+- [atlas-route-plugin-0.4.1.zip](https://github.com/MagnetOscar/Atlas/releases/download/atlas-components/atlas-route-plugin-0.4.1.zip)
+  SHA256：`a600010b05a9cbc98ef408e00772c0ed91e895fa932410d73514b0ed14a13732`
+- [atlas-komari-tcpquality-0.4.1.zip](https://github.com/MagnetOscar/Atlas/releases/download/atlas-components/atlas-komari-tcpquality-0.4.1.zip)
+  SHA256：`d4a2718d88bb4a1484c6f4382df245daf1c72cbf5e996cab408f527409550192`
+
+[源码](https://github.com/MagnetOscar/Atlas/commit/ed02ceebc728f979d9ded54f46548f218e42b6e0) · [兼容规则](backend-compatibility.md) · [附件安装／更新](../companion/tcpquality/README.md)
+
+## 历史组件 0.4.0
 
 适用于 Atlas 0.0.4–0.0.11、Komari Server 1.6.1。plugin ZIP 上传至插件管理，TcpQuality tar.gz 作为 Komari Agent 附件；按[适配说明](tcpquality-adaptation.md)及[附件 README](../companion/tcpquality/README.md)配置。
 

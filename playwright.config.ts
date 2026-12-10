@@ -36,6 +36,11 @@ export default defineConfig({
         channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
       },
     },
+    {
+      name: 'webkit',
+      testMatch: ['**/mobile-ping-width.spec.ts', '**/node-tags-return-routes.spec.ts'],
+      use: { browserName: 'webkit' },
+    },
   ],
   webServer: {
     command: 'node ./node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4173',

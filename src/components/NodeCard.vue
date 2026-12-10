@@ -722,4 +722,8 @@ function hasRegion(region: string | null | undefined): boolean {
   position: relative;
   overflow: hidden;
 }
+
+.node-card [data-node-ping-bars] > div {
+  width: 100%;
+}
 </style>

@@ -2,6 +2,15 @@
 
 日期为北京时间。仅记录已发布的 Atlas 软件版本；未合并 PR 不算发布内容。上游历史见[归档](docs/archive/upstream-changelog.md)。
 
+## 0.0.12 — 2026-12-10
+
+- 合入PR34：原生插件与Full安装工具取消后端版本白名单，按真实能力、响应结构及协议校验；保留鉴权、配置冲突检查、回读和补偿。
+- TcpQuality按官方latest动态解析当前稳定版、源码及对应资产校验值，安全准备后原子切换运行环境；不再因旧版本、固定rootfs哈希或单一上游commit拒绝兼容的新发行。
+- 主题与插件按数据协议接收新旧采集器结果；保留原布局、账单、重置时间、节点策略和采集调度。主题ZIP与0.4.1插件／TQ附件分别提供。
+- 针对issue35，为三网面板直接子容器显式补齐宽度，避免按钮内容收缩导致历史条只占半宽；增加Chromium／WebKit回归，其他布局保持。
+
+[Release](https://github.com/MagnetOscar/Atlas/releases/tag/atlas-v0.0.12) · [完整差异](https://github.com/MagnetOscar/Atlas/compare/atlas-v0.0.11...atlas-v0.0.12)
+
 ## 0.0.11 — 2026-12-09
 
 - 合入PR32，回应PR31：三网IPv4、IPv6及未知地址族分别计算延迟、丢包与历史；保留真实失败、旧任务及原中转链路语义，现有标题提示可查看各组结果。
