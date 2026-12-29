@@ -33,6 +33,13 @@ export function formatTrafficBytesWithConfig(bytes: number, config?: ByteDecimal
   return `${result.value} ${result.unit}`
 }
 
+export function formatTrafficQuota(bytes: number, config?: ByteDecimalsConfig): string {
+  const precision = { ...DEFAULTS, ...config }
+  if (precision.GB >= 0)
+    precision.GB = Math.max(2, precision.GB)
+  return formatTrafficBytesWithConfig(bytes, precision)
+}
+
 export function formatTrafficBytes(bytes: number, decimals = 1): string {
   return formatTrafficBytesWithConfig(bytes, { B: decimals, KB: decimals, MB: decimals, GB: decimals, TB: decimals })
 }

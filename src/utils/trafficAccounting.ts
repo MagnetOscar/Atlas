@@ -15,7 +15,7 @@ interface TrafficCounters {
 export function trafficAccounting(node: TrafficCounters | undefined, resetDay: number | undefined, snapshot: TrafficCycleSnapshot | null, configError: string | null = null) {
   const configured = Boolean(resetDay)
   const valid = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0
-  const providerEgress = snapshot?.source === 'gcp-standard-egress'
+  const providerEgress = snapshot?.source === 'gcp-standard-egress' || snapshot?.source === 'oci-billed-egress'
   if (providerEgress) {
     const ready = Boolean(node && configured && !configError && snapshot.status === 'ready' && valid(snapshot.up))
     const used = ready ? snapshot.up : null

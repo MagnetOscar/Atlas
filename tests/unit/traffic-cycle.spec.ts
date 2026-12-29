@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { nodeGuardQuotaSnapshot } from '../../src/utils/nodeGuardQuota'
+import { ociQuotaSnapshot } from '../../src/utils/ociQuota'
 import { providerEgressSnapshot } from '../../src/utils/providerEgress'
 import { formatScheduleTime, schedulePeriod, validSchedule, validTimeZone } from '../../src/utils/resetSchedule'
 import { compactReturnRoute, premiumManualRoute, returnRouteTime } from '../../src/utils/returnRouteDisplay'
@@ -11,6 +12,18 @@ const A = '00000000-0000-4000-8000-000000000001'
 const B = '00000000-0000-4000-8000-000000000002'
 const at = (value: string) => Date.parse(value)
 const iso = (value: number) => new Date(value).toISOString()
+
+test('OCI billing source uses only the matched official outbound quantity and fails closed', () => {
+  const now = at('2026-12-29T08:45:00Z')
+  const period = trafficPeriod({ timeZone: 'UTC', resetDay: 1, hour: 0, minute: 0 }, now)
+  const raw = { schema: 1, source: 'oci-billed-egress', node: A, ...period, measured: now, quantityGb: 12.3456, unit: 'GB Months' }
+  const node = { traffic_limit: 1e13, traffic_limit_type: 'sum', net_total_up: 9e12, net_total_down: 8e12 }
+  expect(trafficAccounting(node, 1, ociQuotaSnapshot(raw, A, period, now))).toMatchObject({ basis: 'provider-egress', up: 12345600000, down: null, used: 12345600000 })
+  for (const invalid of [null, { ...raw, node: B }, { ...raw, start: period.start - 1 }, { ...raw, unit: 'unknown' }, { ...raw, measured: now - 6 * 3600000 }, { ...raw, quantityGb: Number.NaN }, { ...raw, quantityGb: -1 }, { ...raw, quantityGb: 1e20 }]) {
+    expect(ociQuotaSnapshot(invalid, A, period, now).status).toBe('insufficient')
+    expect(trafficAccounting(node, 1, ociQuotaSnapshot(invalid, A, period, now)).used).toBeNull()
+  }
+})
 
 test('GCP egress uses the provider bytes and never substitutes NIC totals', () => {
   const now = at('2026-12-29T08:45:00Z')

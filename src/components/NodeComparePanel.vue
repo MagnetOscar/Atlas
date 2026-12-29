@@ -12,7 +12,7 @@ import { formatBytesWithConfig, formatUptimeWithFormat } from '@/utils/helper'
 import { getDiskPercentage, getMemoryPercentage, getTotalTraffic, hasTrafficLimit } from '@/utils/nodeMetricsHelper'
 import { isNodeMatchSearch } from '@/utils/nodeSearch'
 import { formatPriceWithCycle, isFreePrice } from '@/utils/tagHelper'
-import { formatTrafficBytesPerSecondWithConfig as formatBytesPerSecondWithConfig, formatTrafficBytesWithConfig } from '@/utils/trafficUnits'
+import { formatTrafficBytesPerSecondWithConfig as formatBytesPerSecondWithConfig, formatTrafficBytesWithConfig, formatTrafficQuota } from '@/utils/trafficUnits'
 
 interface CompareMetric {
   key: string
@@ -72,7 +72,7 @@ function formatMachineQuota(node: NodeData): string {
   const traffic = trafficByUUID.value.get(node.uuid)!
   const scope = traffic.basis.value === 'machine-cumulative' ? '累计参考' : traffic.label.value
   const used = traffic.used.value === null ? traffic.label.value : formatTraffic(traffic.used.value)
-  return `${scope} ${used} / ${hasTrafficLimit(node) ? formatTraffic(node.traffic_limit) : '∞（无限）'}${traffic.remaining.value === null ? '' : ` · 剩余 ${formatTraffic(traffic.remaining.value)}`}`
+  return `${scope} ${used} / ${hasTrafficLimit(node) ? formatTrafficQuota(node.traffic_limit, appStore.byteDecimals) : '∞（无限）'}${traffic.remaining.value === null ? '' : ` · 剩余 ${formatTraffic(traffic.remaining.value)}`}`
 }
 
 function clampPercentage(value: number): number {

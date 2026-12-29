@@ -19,8 +19,22 @@ const trafficUnitsContract = JSON.parse(readFileSync(resolve(root, 'tests/fixtur
 const providerEgressContract = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/provider-egress-ui.json'), 'utf8')) as { path: string, afterSHA256: string, edits: Array<{ before: string, after: string }> }
 const providerQuotaLabelContract = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/provider-quota-label-ui.json'), 'utf8')) as { afterSHA256: string, before: string, after: string }
 const globeLocationContract = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/globe-location-ui-20261229.json'), 'utf8')) as { components: Record<string, string>, protectedFiles: Record<string, string> }
-function beforeTrafficUnitFix(source: string): string {
+const quotaPrecisionContract = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/quota-precision-ui-20261229.json'), 'utf8')) as { files: Record<string, { beforeSHA256: string, afterSHA256: string, edits: Array<{ before: string, after: string, count: number }> }> }
+function beforeQuotaPrecision(path: string, source: string): string {
   let value = source.replaceAll('\r\n', '\n')
+  const record = quotaPrecisionContract.files[path]
+  if (!record)
+    return value
+  expect(digest(value), path).toBe(record.afterSHA256)
+  for (const edit of [...record.edits].reverse()) {
+    expect(value.split(edit.after)).toHaveLength(edit.count + 1)
+    value = value.replaceAll(edit.after, edit.before)
+  }
+  expect(digest(value), path).toBe(record.beforeSHA256)
+  return value
+}
+function beforeTrafficUnitFix(source: string): string {
+  let value = beforeQuotaPrecision('src/components/NodeCard.vue', source)
   for (const edit of [...trafficUnitsContract.nodeCardReverseEdits].reverse()) {
     expect(value.split(edit.after)).toHaveLength(2)
     value = value.replace(edit.after, edit.before)
@@ -40,6 +54,14 @@ test('city marker restoration is limited to globe location data and automatic ar
   expect(Object.keys(globeLocationContract.protectedFiles).sort()).toEqual(['src/composables/useNodeGeoClusters.ts', 'src/utils/earthArcs.ts'])
 })
 
+test('quota precision preserves all accepted component bytes outside the reviewed formatter calls', () => {
+  expect(Object.keys(quotaPrecisionContract.files)).toHaveLength(4)
+  for (const path of Object.keys(quotaPrecisionContract.files)) {
+    const source = readFileSync(resolve(root, path), 'utf8')
+    expect(presentation(source), path).toBe(presentation(beforeQuotaPrecision(path, source)))
+  }
+})
+
 test('0.0.12 mobile width exception adds only the explicit carrier-panel child width rule', () => {
   const path = 'src/components/NodeCard.vue'
   expect(Object.keys(mobileWidthContract.components)).toEqual([path])
@@ -53,7 +75,7 @@ test('0.0.12 mobile width exception adds only the explicit carrier-panel child w
 test('traffic SI formatting changes preserve the exact published NodeCard after reversing only approved formatter edits', () => {
   const path = 'src/components/NodeCard.vue'
   const source = readFileSync(resolve(root, path), 'utf8').replaceAll('\r\n', '\n')
-  expect(digest(source)).toBe(trafficUnitsContract.files[path]!.afterSHA256)
+  expect(digest(beforeQuotaPrecision(path, source))).toBe(trafficUnitsContract.files[path]!.afterSHA256)
   expect(digest(beforeTrafficUnitFix(source))).toBe(trafficUnitsContract.files[path]!.beforeSHA256)
   expect(presentation(source)).toBe(presentation(beforeTrafficUnitFix(source)))
 })
@@ -61,7 +83,7 @@ test('traffic SI formatting changes preserve the exact published NodeCard after 
 test('network SI formatting is limited to the explicitly reviewed display surfaces', () => {
   expect(Object.keys(trafficUnitsContract.files)).toHaveLength(14)
   for (const [path, record] of Object.entries(trafficUnitsContract.files)) {
-    let source = readFileSync(resolve(root, path), 'utf8').replaceAll('\r\n', '\n')
+    let source = beforeQuotaPrecision(path, readFileSync(resolve(root, path), 'utf8'))
     if (path === providerEgressContract.path) {
       expect(providerEgressContract.path).toBe('src/components/TrafficCycleRow.vue')
       expect(digest(source)).toBe(providerQuotaLabelContract.afterSHA256)

@@ -6,6 +6,7 @@ import { getAuthSession } from '@/services/auth.service'
 import { SharedCache } from '@/services/cache.service'
 import { requestManager } from '@/services/request.service'
 import { nodeGuardQuotaSnapshot } from '@/utils/nodeGuardQuota'
+import { ociQuotaSnapshot } from '@/utils/ociQuota'
 import { providerEgressSnapshot } from '@/utils/providerEgress'
 import { validSchedule } from '@/utils/resetSchedule'
 import { getSharedRpc } from '@/utils/rpc'
@@ -23,7 +24,7 @@ export function subscribeTrafficCycle(uuid: string, resetDay: number | ResetSche
   const admin = getAuthSession().authenticated
   const providerEgress = schedule.quotaSource === 'gcp-standard-egress'
   const nodeGuard = schedule.quotaSource === 'node-traffic-guard'
-  const feed = providerEgress ? providerEgressSnapshot : nodeGuard ? nodeGuardQuotaSnapshot : undefined
+  const feed = providerEgress ? providerEgressSnapshot : nodeGuard ? nodeGuardQuotaSnapshot : schedule.quotaSource === 'oci-billed-egress' ? ociQuotaSnapshot : undefined
   const key = `${admin ? 'admin' : 'public'}:${uuid}:${schedule.resetDay}:${schedule.timeZone}:${schedule.hour}:${schedule.minute}:${schedule.second ?? 0}:${feed ? schedule.quotaSource : 'native'}`
   let entry = entries.get(key)
   if (!entry) {

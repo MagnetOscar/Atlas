@@ -1,0 +1,70 @@
+{
+  "authorization": "User requested the exact GCP 200 GiB quota to display as 214.75 decimal GB. Only quota formatter calls change. Preserve all accepted structure, styles and other metric formatting.",
+  "baseline": "a9cb81f7a53cff05864e24c01761162bde494854",
+  "files": {
+    "src/components/NodeCard.vue": {
+      "beforeSHA256": "687c0401fb2926a2d465e14f4291bcf7028796742fdcf9088cc8f27832a65be3",
+      "afterSHA256": "1cbb0626f083955b87602909a1859d298a3bfbb88ee4346a6d611d1b90cad282",
+      "edits": [
+        {
+          "before": "import { formatTrafficBytesPerSecondWithConfig as formatBytesPerSecondWithConfig, formatTrafficBytesWithConfig } from '@/utils/trafficUnits'",
+          "after": "import { formatTrafficBytesPerSecondWithConfig as formatBytesPerSecondWithConfig, formatTrafficBytesWithConfig, formatTrafficQuota } from '@/utils/trafficUnits'",
+          "count": 1
+        },
+        {
+          "before": "formatTraffic(props.node.traffic_limit)",
+          "after": "formatTrafficQuota(props.node.traffic_limit, appStore.byteDecimals)",
+          "count": 2
+        }
+      ]
+    },
+    "src/components/NodeTrafficCell.vue": {
+      "beforeSHA256": "3b4b04463cf69805bbe82d166825e6c4d8c1b352dc2cca485ff20589ab19e2c3",
+      "afterSHA256": "74de42845f3e80af547721091eb66937363de457fed041025e0b5c07af99366c",
+      "edits": [
+        {
+          "before": "import { formatTrafficBytesWithConfig as formatBytesWithConfig }",
+          "after": "import { formatTrafficBytesWithConfig as formatBytesWithConfig, formatTrafficQuota }",
+          "count": 1
+        },
+        {
+          "before": "bytes(node.traffic_limit)",
+          "after": "formatTrafficQuota(node.traffic_limit, app.byteDecimals)",
+          "count": 1
+        }
+      ]
+    },
+    "src/components/NodeComparePanel.vue": {
+      "beforeSHA256": "630e49633ecb56f2ea7d0c8f0e5e2b0a3ee21c444a092ba46f7a20506aa3405a",
+      "afterSHA256": "7a4429fa440014214b0f824f4d9ed6a2f7ab680f09cf77c612156ab0be1cc7d8",
+      "edits": [
+        {
+          "before": "import { formatTrafficBytesPerSecondWithConfig as formatBytesPerSecondWithConfig, formatTrafficBytesWithConfig } from '@/utils/trafficUnits'",
+          "after": "import { formatTrafficBytesPerSecondWithConfig as formatBytesPerSecondWithConfig, formatTrafficBytesWithConfig, formatTrafficQuota } from '@/utils/trafficUnits'",
+          "count": 1
+        },
+        {
+          "before": "formatTraffic(node.traffic_limit)",
+          "after": "formatTrafficQuota(node.traffic_limit, appStore.byteDecimals)",
+          "count": 1
+        }
+      ]
+    },
+    "src/views/InstanceDetail.vue": {
+      "beforeSHA256": "416aa4cde2f3b044e3e415e997dec2e321d5dd2d4d9da3ebfa7ee232c869601b",
+      "afterSHA256": "133d298a6087295de1d55994c18ccefa26c5d34baa8de3698ea9a5ff85468ba5",
+      "edits": [
+        {
+          "before": "import { formatTrafficBytesPerSecondWithConfig as formatBytesPerSecondWithConfig, formatTrafficBytesWithConfig } from '@/utils/trafficUnits'",
+          "after": "import { formatTrafficBytesPerSecondWithConfig as formatBytesPerSecondWithConfig, formatTrafficBytesWithConfig, formatTrafficQuota } from '@/utils/trafficUnits'",
+          "count": 1
+        },
+        {
+          "before": "formatTraffic(data.value?.traffic_limit ?? 0)",
+          "after": "formatTrafficQuota(data.value?.traffic_limit ?? 0, appStore.byteDecimals)",
+          "count": 1
+        }
+      ]
+    }
+  }
+}

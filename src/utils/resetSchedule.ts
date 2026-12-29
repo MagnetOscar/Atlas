@@ -1,6 +1,6 @@
 import { Temporal } from '@js-temporal/polyfill'
 
-export type QuotaSource = 'gcp-standard-egress' | 'node-traffic-guard'
+export type QuotaSource = 'gcp-standard-egress' | 'node-traffic-guard' | 'oci-billed-egress'
 
 export interface ResetSchedule {
   resetDay: number

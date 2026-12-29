@@ -1,6 +1,14 @@
 import { expect, test } from '@playwright/test'
 import { formatBytesWithConfig } from '../../src/utils/helper'
-import { formatTrafficBytesPerSecondSplit, formatTrafficBytesPerSecondWithConfig, formatTrafficBytesSplit, formatTrafficBytesWithConfig } from '../../src/utils/trafficUnits'
+import { formatTrafficBytesPerSecondSplit, formatTrafficBytesPerSecondWithConfig, formatTrafficBytesSplit, formatTrafficBytesWithConfig, formatTrafficQuota } from '../../src/utils/trafficUnits'
+
+test('quota precision preserves exact binary entitlements displayed as decimal traffic', () => {
+  const config = Object.freeze({ GB: 1, TB: 2 })
+  expect(formatTrafficQuota(200 * 1024 ** 3, config)).toBe('214.75 GB')
+  expect(formatTrafficQuota(1200 * 1000 ** 3, config)).toBe('1.20 TB')
+  expect(formatTrafficQuota(200 * 1024 ** 3, { GB: -1, TB: 4 })).toBe('0.2147 TB')
+  expect(config).toEqual({ GB: 1, TB: 2 })
+})
 
 test('network SI labels correspond to powers of 1000 at every unit boundary', () => {
   for (const [bytes, expected] of [[0, '0 B'], [999, '999 B'], [1000, '1 KB'], [1000 ** 2, '1.0 MB'], [1000 ** 3, '1.0 GB'], [1000 ** 4, '1.00 TB'], [1000 ** 5, '1.00 PB']] as const)
