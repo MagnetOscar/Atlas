@@ -17,14 +17,14 @@ test('GCP egress uses the provider bytes and never substitutes NIC totals', () =
   const sample = { schema: 1, node: A, bytes: 1934435564, ...period, measured: now - 60_000 }
   const node = { net_total_up: 91575806464, net_total_down: 266101768813, traffic_limit: 200_000_000_000, traffic_limit_type: 'up' }
   const snapshot = providerEgressSnapshot(sample, A, period, now)
-  expect(trafficAccounting(node, 1, snapshot)).toMatchObject({ used: 1934435564, remaining: 198065564436, down: null, basis: 'provider-egress' })
+  expect(trafficAccounting(node, 1, snapshot)).toMatchObject({ used: 1934435564, remaining: 198065564436, down: null, basis: 'provider-egress', label: '本周期已用' })
   for (const bad of [null, { ...sample, node: B }, { ...sample, start: period.start - 1 }, { ...sample, bytes: -1 }, { ...sample, measured: now - 600_000 }, { ...sample, measured: now + 60_000 }]) {
     expect(trafficAccounting(node, 1, providerEgressSnapshot(bad, A, period, now))).toMatchObject({
       used: null,
       remaining: null,
       percentage: null,
       basis: 'unavailable',
-      label: '公网出站待更新',
+      label: '数据不足',
     })
   }
   expect(providerEgressSnapshot({ ...sample, bytes: 0 }, A, period, now)).toMatchObject({ status: 'ready', up: 0 })
