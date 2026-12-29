@@ -1,4 +1,4 @@
-import type { ResetSchedule } from '@/utils/resetSchedule'
+import type { QuotaSource, ResetSchedule } from '@/utils/resetSchedule'
 import { schedulePeriod, validSchedule, validTimeZone } from '@/utils/resetSchedule'
 
 export const TRAFFIC_TIME_ZONE = 'Asia/Shanghai'
@@ -22,7 +22,7 @@ export interface TrafficCycleSnapshot {
   reason: string
   /** Earliest returned increment, not a claim of continuous coverage. */
   observedFrom?: number
-  source?: 'gcp-standard-egress'
+  source?: QuotaSource
 }
 interface Point { time: number, value: number, count: number }
 

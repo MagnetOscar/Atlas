@@ -5,6 +5,7 @@ import { shallowRef } from 'vue'
 import { getAuthSession } from '@/services/auth.service'
 import { SharedCache } from '@/services/cache.service'
 import { requestManager } from '@/services/request.service'
+import { collectorQuotaSnapshot } from '@/utils/collectorQuota'
 import { providerEgressSnapshot } from '@/utils/providerEgress'
 import { validSchedule } from '@/utils/resetSchedule'
 import { getSharedRpc } from '@/utils/rpc'
@@ -21,7 +22,8 @@ export function subscribeTrafficCycle(uuid: string, resetDay: number | ResetSche
     throw new Error('无效的节点或重置日')
   const admin = getAuthSession().authenticated
   const providerEgress = schedule.quotaSource === 'gcp-standard-egress'
-  const key = `${admin ? 'admin' : 'public'}:${uuid}:${schedule.resetDay}:${schedule.timeZone}:${schedule.hour}:${schedule.minute}:${schedule.second ?? 0}:${providerEgress}`
+  const collectorSource = schedule.quotaSource === 'oci-billed-egress' || schedule.quotaSource === 'node-traffic-guard' ? schedule.quotaSource : undefined
+  const key = `${admin ? 'admin' : 'public'}:${uuid}:${schedule.resetDay}:${schedule.timeZone}:${schedule.hour}:${schedule.minute}:${schedule.second ?? 0}:${collectorSource ?? providerEgress}`
   let entry = entries.get(key)
   if (!entry) {
     const now = Date.now()
@@ -43,15 +45,16 @@ export function subscribeTrafficCycle(uuid: string, resetDay: number | ResetSche
     if (state.value.value.period.start !== period.start)
       state.value.value = trafficSnapshot('loading', period, now, '正在读取新周期历史')
     try {
-      if (providerEgress) {
+      if (providerEgress || collectorSource) {
+        const filename = providerEgress ? `atlas-egress-${uuid}.json` : `atlas-quota-${uuid}.json`
         const sample = await requestManager.run(requestKey, async (signal) => {
-          const response = await fetch(`/assets/atlas-egress-${uuid}.json`, { signal, cache: 'no-store', credentials: 'same-origin' })
+          const response = await fetch(`/assets/${filename}`, { signal, cache: 'no-store', credentials: 'same-origin' })
           if (!response.ok || !response.headers.get('content-type')?.includes('application/json'))
             return null
           return response.json() as Promise<unknown>
         }, { retryAttempts: 0, timeout: 5000 })
         if (state.refs && getAuthSession().authenticated === admin)
-          state.value.value = providerEgressSnapshot(sample, uuid, period, now)
+          state.value.value = collectorSource ? collectorQuotaSnapshot(sample, collectorSource, uuid, period, now) : providerEgressSnapshot(sample, uuid, period, now)
         return
       }
       const parts = await requestManager.run(requestKey, signal => Promise.all(trafficQueryRanges(period, end).map(async (range) => {
@@ -80,8 +83,14 @@ export function subscribeTrafficCycle(uuid: string, resetDay: number | ResetSche
         state.value.value = combineTrafficSnapshots(parts, period, end)
     }
     catch {
-      if (state.refs && getAuthSession().authenticated === admin)
-        state.value.value = providerEgress ? providerEgressSnapshot(null, uuid, period, now) : trafficSnapshot('error', period, now, '无法读取原生流量历史；未用累计量冒充周期配额')
+      if (state.refs && getAuthSession().authenticated === admin) {
+        if (collectorSource)
+          state.value.value = collectorQuotaSnapshot(null, collectorSource, uuid, period, now)
+        else if (providerEgress)
+          state.value.value = providerEgressSnapshot(null, uuid, period, now)
+        else
+          state.value.value = trafficSnapshot('error', period, now, '无法读取原生流量历史；未用累计量冒充周期配额')
+      }
     }
     finally {
       state.refreshing = false

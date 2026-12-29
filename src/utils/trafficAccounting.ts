@@ -15,7 +15,7 @@ interface TrafficCounters {
 export function trafficAccounting(node: TrafficCounters | undefined, resetDay: number | undefined, snapshot: TrafficCycleSnapshot | null, configError: string | null = null) {
   const configured = Boolean(resetDay)
   const valid = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0
-  const providerEgress = snapshot?.source === 'gcp-standard-egress'
+  const providerEgress = snapshot?.source === 'gcp-standard-egress' || snapshot?.source === 'oci-billed-egress'
   if (providerEgress) {
     const ready = Boolean(node && configured && !configError && snapshot.status === 'ready' && valid(snapshot.up))
     const used = ready ? snapshot.up : null
@@ -39,7 +39,8 @@ export function trafficAccounting(node: TrafficCounters | undefined, resetDay: n
   const up = ready || partial ? snapshot!.up : node && !configured && !configError ? node.net_total_up ?? 0 : null
   const down = ready || partial ? snapshot!.down : node && !configured && !configError ? node.net_total_down ?? 0 : null
   const available = valid(up) && valid(down)
-  const used = available ? trafficByMode(up, down, node?.traffic_limit_type) : null
+  const mode = snapshot?.source === 'node-traffic-guard' ? 'sum' : node?.traffic_limit_type
+  const used = available ? trafficByMode(up, down, mode) : null
   const limit = node?.traffic_limit ?? 0
   const limited = Number.isFinite(limit) && limit > 0
   const percentage = available && !partial && used !== null && limited ? Math.min(100, Math.max(0, used / limit * 100)) : null

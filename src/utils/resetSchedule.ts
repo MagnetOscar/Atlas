@@ -1,5 +1,8 @@
 import { Temporal } from '@js-temporal/polyfill'
 
+export type CollectorQuotaSource = 'oci-billed-egress' | 'node-traffic-guard'
+export type QuotaSource = 'gcp-standard-egress' | CollectorQuotaSource
+
 export interface ResetSchedule {
   resetDay: number
   timeZone: string
@@ -7,7 +10,7 @@ export interface ResetSchedule {
   minute: number
   /** Retained when migrating an existing schedule; the UI edits minutes only. */
   second?: number
-  quotaSource?: 'gcp-standard-egress'
+  quotaSource?: QuotaSource
 }
 
 const integer = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max

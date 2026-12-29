@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { collectorQuotaSnapshot } from '../../src/utils/collectorQuota'
 import { providerEgressSnapshot } from '../../src/utils/providerEgress'
 import { formatScheduleTime, schedulePeriod, validSchedule, validTimeZone } from '../../src/utils/resetSchedule'
 import { compactReturnRoute, premiumManualRoute, returnRouteTime } from '../../src/utils/returnRouteDisplay'
@@ -28,6 +29,32 @@ test('GCP egress uses the provider bytes and never substitutes NIC totals', () =
     })
   }
   expect(providerEgressSnapshot({ ...sample, bytes: 0 }, A, period, now)).toMatchObject({ status: 'ready', up: 0 })
+})
+
+test('OCI accepts billed GB for the exact UTC calendar month and does not include inbound traffic', () => {
+  const now = at('2027-01-01T00:05:00Z')
+  const schedule = { resetDay: 1, timeZone: 'UTC', hour: 0, minute: 0 }
+  const period = trafficPeriod(schedule, now)
+  expect(period.start).toBe(at('2027-01-01T00:00:00Z'))
+  const source = 'oci-billed-egress'
+  const sample = { schema: 1, node: A, source, ...period, measured: now - 1000, quantityGb: 61.591873800391 }
+  const node = { net_total_up: 99_000_000_000, net_total_down: 888_000_000_000, traffic_limit_type: 'up' }
+  expect(trafficAccounting(node, 1, collectorQuotaSnapshot(sample, source, A, period, now))).toMatchObject({ used: 61_591_873_800, down: null, basis: 'provider-egress' })
+  for (const invalid of [{ ...sample, source: 'node-traffic-guard' }, { ...sample, node: B }, { ...sample, quantityGb: -1 }, { ...sample, ...trafficPeriod(schedule, period.start - 1) }]) {
+    expect(trafficAccounting(node, 1, collectorQuotaSnapshot(invalid, source, A, period, now))).toMatchObject({ used: null, basis: 'unavailable' })
+  }
+})
+
+test('the node guard adds both directions and preserves the incomplete period status', () => {
+  const now = at('2026-12-29T11:00:00Z')
+  const period = trafficPeriod({ resetDay: 17, timeZone: 'Asia/Shanghai', hour: 11, minute: 37, second: 58 }, now)
+  expect(period.start).toBe(at('2026-12-17T03:37:58Z'))
+  const source = 'node-traffic-guard'
+  const sample = { schema: 1, node: A, source, ...period, measured: now - 1000, up: 6_100_000, down: 1_700_000, complete: false }
+  const node = { traffic_limit_type: 'sum', traffic_limit: 10_000_000 }
+  expect(trafficAccounting(node, 17, collectorQuotaSnapshot(sample, source, A, period, now))).toMatchObject({ used: 7_800_000, remaining: null, label: '已记录（不完整）' })
+  expect(trafficAccounting(node, 17, collectorQuotaSnapshot({ ...sample, complete: true }, source, A, period, now))).toMatchObject({ used: 7_800_000, remaining: 2_200_000 })
+  expect(collectorQuotaSnapshot({ ...sample, measured: now - 300_000 }, source, A, period, now).status).toBe('insufficient')
 })
 for (const day of [1, 5, 18, 28, 29, 30, 31]) {
   const date = `2026-10-${String(day).padStart(2, '0')}T00:00:00+08:00`

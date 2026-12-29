@@ -1,5 +1,6 @@
 // Explicit local HTTP/RPC fixtures, not claims of real server or traffic data.
 import type { Page } from '@playwright/test'
+import type { QuotaSource } from '../../src/utils/resetSchedule'
 import type { VisualFixtureOptions } from './fixtures/komari'
 import { expect, test } from '@playwright/test'
 import { parseTrafficCycleConfig, trafficPeriod, trafficQueryRanges } from '../../src/utils/trafficCycle'
@@ -10,7 +11,7 @@ const A = '00000000-0000-4000-8000-000000000001'
 const B = '00000000-0000-4000-8000-000000000002'
 const GIB = 1024 ** 3
 const NOW = '2026-11-12T04:00:00.000Z'
-async function fixture(page: Page, options: { configured?: boolean, dark?: boolean, size?: string, missing?: boolean, mode?: VisualFixtureOptions['trafficLimitType'], guest?: boolean, largeLifetime?: boolean, providerEgress?: boolean } = {}) {
+async function fixture(page: Page, options: { configured?: boolean, dark?: boolean, size?: string, missing?: boolean, mode?: VisualFixtureOptions['trafficLimitType'], guest?: boolean, largeLifetime?: boolean, quotaSource?: QuotaSource } = {}) {
   const state = {
     settings: { themeMode: options.dark ? 'dark' : 'light', hideEarth: true, hideGeneralCard: true, visitorInfoEnabled: false, rpcTransportMode: 'http', disablePageAnimation: true, nodeCardSize: options.size ?? 'compact', transitCarrierPingRules: 'PRESERVE_RELAY', displayCurrency: 'SGD', unknownFuture: { untouched: true }, trafficCycleConfig: JSON.stringify({ version: 1, timeZone: 'Asia/Shanghai', nodes: options.configured === false ? {} : { [A]: { resetDay: 18 }, [B]: { resetDay: 5 } } }), returnRoutesVisible: true, returnRouteConfig: JSON.stringify({ version: 1, nodes: { [A]: { manual: { unicom: { label: '10099', updatedAt: NOW }, telecom: { label: 'CN2GIA', updatedAt: NOW }, mobile: { label: 'CMI2', updatedAt: NOW } }, auto: {} } } }) } as Record<string, unknown>,
     writes: [] as Record<string, unknown>[],
@@ -19,9 +20,9 @@ async function fixture(page: Page, options: { configured?: boolean, dark?: boole
     failAfterCommit: false,
     loggedIn: !options.guest,
   }
-  if (options.providerEgress) {
+  if (options.quotaSource) {
     const cycle = JSON.parse(String(state.settings.trafficCycleConfig))
-    cycle.nodes[A].quotaSource = 'gcp-standard-egress'
+    cycle.nodes[A].quotaSource = options.quotaSource
     state.settings.trafficCycleConfig = JSON.stringify(cycle)
   }
   await installKomariFixture(page, { themeShort: 'Atlas', loggedIn: !options.guest, dark: options.dark, hideEarth: true, firstNodeName: 'Wendy', userTags: 'CN2GIA<blue>;10099<red>;长标签用于截断与悬停完整展示abcdefghijklmnopqrstuvwxyz', trafficNow: NOW, trafficLimitType: options.mode, themeSettings: state.settings, noPingTasks: true, largeLifetimeTraffic: options.largeLifetime, ...(options.largeLifetime ? { trafficFirstNode: { traffic_limit: 1024 * GIB }, detailMetricCardKeys: ['totalTraffic', 'trafficQuota'] } : {}) })
@@ -84,7 +85,7 @@ function card(page: Page) {
 }
 
 test('provider egress quota is shared by card, list and detail while native traffic remains independent', async ({ page }) => {
-  const state = await fixture(page, { providerEgress: true, mode: 'up' })
+  const state = await fixture(page, { quotaSource: 'gcp-standard-egress', mode: 'up' })
   const period = trafficPeriod(18, Date.parse(NOW))
   await page.route(`**/assets/atlas-egress-${A}.json`, route => route.fulfill({ json: {
     schema: 1,
@@ -106,13 +107,34 @@ test('provider egress quota is shared by card, list and detail while native traf
 })
 
 test('missing provider feed never falls back to this node’s NIC quota', async ({ page }) => {
-  const state = await fixture(page, { providerEgress: true })
+  const state = await fixture(page, { quotaSource: 'gcp-standard-egress' })
   await page.route(`**/assets/atlas-egress-${A}.json`, route => route.fulfill({ status: 404 }))
   await page.goto('/')
   await expect(card(page).locator('[data-machine-traffic]')).toContainText('数据不足')
   await expect(card(page).locator('[data-machine-traffic]')).not.toHaveAttribute('data-traffic-used')
   expect(state.queries.some(query => query.entity_id === A)).toBe(false)
 })
+
+for (const [source, fields, used, basis] of [
+  ['oci-billed-egress', { quantityGb: 61.59 }, '61590000000', 'provider-egress'],
+  ['node-traffic-guard', { up: 6_100_000_000, down: 1_700_000_000, complete: false }, '7800000000', 'billing-cycle-partial'],
+] as const) {
+  test(`Atlas quota uses the ${source} snapshot for the selected node`, async ({ page }) => {
+    const state = await fixture(page, { quotaSource: source, mode: source === 'oci-billed-egress' ? 'up' : 'sum' })
+    await page.route(`**/assets/atlas-quota-${A}.json`, route => route.fulfill({ json: {
+      schema: 1,
+      source,
+      node: A,
+      ...trafficPeriod(18, Date.parse(NOW)),
+      measured: Date.parse(NOW) - 60_000,
+      ...fields,
+    } }))
+    await page.goto('/')
+    await expect(card(page).locator('[data-machine-traffic]')).toHaveAttribute('data-traffic-used', used)
+    await expect(card(page).locator('[data-machine-traffic]')).toHaveAttribute('data-traffic-basis', basis)
+    expect(state.queries.some(query => query.entity_id === A)).toBe(false)
+  })
+}
 for (const size of ['mini', 'compact', 'comfortable', 'large']) {
   for (const width of [390, 1440]) {
     for (const dark of [false, true]) {
