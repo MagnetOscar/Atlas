@@ -74,12 +74,22 @@ def collect_oci(config, only):
     import oci
 
     nodes = config['oracle']
-    signer = oci.auth.signers.InstancePrincipalsSecurityTokenSigner()
+    instance_signer = None
     selected = {only: nodes[only]} if only else nodes
     failed = False
     for host, node in selected.items():
         try:
-            client = oci.usage_api.UsageapiClient({'region': node['region']}, signer=signer, timeout=(4, 15),
+            sdk_config = {'region': node['region']}
+            auth = {}
+            if node.get('credentials'):
+                sdk_config.update(oci.config.from_file(node['credentials']))
+                if sdk_config['tenancy'] != node['tenancy'] or sdk_config['region'] != node['region']:
+                    raise ValueError('OCI API credentials do not match the usage source')
+            else:
+                if instance_signer is None:
+                    instance_signer = oci.auth.signers.InstancePrincipalsSecurityTokenSigner()
+                auth['signer'] = instance_signer
+            client = oci.usage_api.UsageapiClient(sdk_config, **auth, timeout=(4, 15),
                                                  retry_strategy=oci.retry.NoneRetryStrategy())
             now = time.time_ns() // 1_000_000
             start, end = window(node['schedule'], now)
@@ -89,8 +99,8 @@ def collect_oci(config, only):
                 time_usage_ended=dt.datetime.fromtimestamp(end / 1000, dt.timezone.utc),
                 group_by=['skuPartNumber', 'resourceId'],
             )
-            result = oci.pagination.list_call_get_all_results(client.request_summarized_usages, model).data
-            quantity = oci_quantity(result.items, node)
+            rows = oci.pagination.list_call_get_all_results(client.request_summarized_usages, model).data
+            quantity = oci_quantity(rows, node)
             if quantity is None:
                 print(f'{host}: waiting for OCI metered rows in the current period', flush=True)
                 continue

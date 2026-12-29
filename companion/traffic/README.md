@@ -1,6 +1,6 @@
 # Atlas quota collectors
 
-An optional CA-side collector reads OCI Usage API outbound data for configured VNICs. Run it hourly with an instance principal limited to `RequestSummarizedUsages`. Use the reported billing GB directly and query UTC calendar months. OCI may publish data late. An empty billing result is treated as pending.
+An optional CA-side collector reads OCI Usage API outbound data for configured VNICs. Run it hourly with an instance principal or a dedicated OCI SDK configuration limited to `RequestSummarizedUsages`. Use the reported billing GB directly and query UTC calendar months. OCI may publish data late. An empty billing result is treated as pending.
 
 A node guard samples RX and TX bytes on its configured physical interface. Run it every minute and at the exact provider reset time. The ledger survives restarts. A missing baseline or a counter discontinuity marks the period partial. An optional seed can carry forward a previously measured total with its corresponding raw counters, recorded at the same instant and in the same period.
 
