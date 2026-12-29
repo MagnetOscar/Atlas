@@ -43,14 +43,14 @@ function uniqueClustersByCoord(clusters: RegionCluster[]): RegionCluster[] {
   return [...unique.values()]
 }
 
-export function buildAutomaticEarthArcs(clusters: RegionCluster[], limit = AUTO_ARC_LIMIT): EarthArcData[] {
+export function buildAutomaticEarthArcs(clusters: RegionCluster[], limit = AUTO_ARC_LIMIT, pinnedHub?: NodeGeoLocation): EarthArcData[] {
   const cappedLimit = Math.max(0, Math.floor(limit))
-  const candidates = uniqueClustersByCoord(clusters).slice(0, cappedLimit + 1)
-  const hub = candidates[0]
+  const candidates = uniqueClustersByCoord(clusters)
+  const hub = pinnedHub && isValidCoord(pinnedHub.coord) ? { id: pinnedHub.clusterId, coord: pinnedHub.coord } : candidates[0]
   if (!hub)
     return []
 
-  return candidates.slice(1).map(cluster => ({
+  return candidates.filter(cluster => coordKey(cluster.coord) !== coordKey(hub.coord)).slice(0, cappedLimit).map(cluster => ({
     id: `auto:${cluster.id}->${hub.id}`,
     source: 'auto',
     from: cluster.coord,
@@ -107,5 +107,6 @@ export function buildEarthArcs(
     return []
   if (mode === 'upstream')
     return buildUpstreamEarthArcs(nodes, locationByNodeUuid)
-  return buildAutomaticEarthArcs(clusters)
+  const hub = [...locationByNodeUuid.values()].find(location => location.hub)
+  return buildAutomaticEarthArcs(clusters, AUTO_ARC_LIMIT, hub)
 }

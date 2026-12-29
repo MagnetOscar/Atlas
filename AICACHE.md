@@ -1,5 +1,7 @@
 # Atlas 当前交接
 
+- 2026-12-29 地球定位：使用 [Komari 节点的城市级位置与汇聚点标签](docs/globe-locations.md) 恢复无 IP 的访客视图，保持既有地球样式、节点可见性与连线模式。新增缺省 IP 的浏览器回归、坐标和汇聚点单测以及独立展示契约。
+
 - 2026-12-29 配额文案：GCP 配额标签与其他节点统一为「本周期已用」，读取同一守护字节、同一洛杉矶账期，保留 Atlas 十进制显示。订阅链接用二进制 GiB，29.87 GiB 与约 32.07 GB 表示同一用量。
 
 - 2026-12-29 GCP 流量配额：节点周期配置 opt-in `quotaSource: gcp-standard-egress`，读取同源 `/assets/atlas-egress-<节点 UUID>.json` 的计费周期内公网出站字节。生产 CA 复用已鉴权的 GCP 配额守护上报，只派生含节点 UUID、周期、采样时间、字节数的公开监控摘要。采样失效时标为待更新。说明见 `docs/gcp-egress-quota.md`。
