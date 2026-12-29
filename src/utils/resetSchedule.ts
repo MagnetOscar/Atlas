@@ -7,6 +7,7 @@ export interface ResetSchedule {
   minute: number
   /** Retained when migrating an existing schedule; the UI edits minutes only. */
   second?: number
+  quotaSource?: 'gcp-standard-egress'
 }
 
 const integer = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max

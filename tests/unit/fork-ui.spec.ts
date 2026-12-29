@@ -16,6 +16,7 @@ const trafficDataContract = JSON.parse(readFileSync(resolve(root, 'tests/fixture
 const routeSpacingContract = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/home-ui-0.0.9.json'), 'utf8')) as { components: Record<string, string>, protectedFiles: Record<string, string> }
 const mobileWidthContract = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/home-ui-0.0.12.json'), 'utf8')) as { components: Record<string, string>, protectedFiles: Record<string, string>, allowedStyle: string }
 const trafficUnitsContract = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/traffic-units-20261229.json'), 'utf8')) as { files: Record<string, { beforeSHA256: string, afterSHA256: string }>, nodeCardReverseEdits: Array<{ before: string, after: string }> }
+const providerEgressContract = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/provider-egress-ui.json'), 'utf8')) as { path: string, afterSHA256: string, edits: Array<{ before: string, after: string }> }
 function beforeTrafficUnitFix(source: string): string {
   let value = source.replaceAll('\r\n', '\n')
   for (const edit of [...trafficUnitsContract.nodeCardReverseEdits].reverse()) {
@@ -52,8 +53,18 @@ test('traffic SI formatting changes preserve the exact published NodeCard after 
 
 test('network SI formatting is limited to the explicitly reviewed display surfaces', () => {
   expect(Object.keys(trafficUnitsContract.files)).toHaveLength(14)
-  for (const [path, record] of Object.entries(trafficUnitsContract.files))
-    expect(digest(readFileSync(resolve(root, path), 'utf8').replaceAll('\r\n', '\n')), path).toBe(record.afterSHA256)
+  for (const [path, record] of Object.entries(trafficUnitsContract.files)) {
+    let source = readFileSync(resolve(root, path), 'utf8').replaceAll('\r\n', '\n')
+    if (path === providerEgressContract.path) {
+      expect(providerEgressContract.path).toBe('src/components/TrafficCycleRow.vue')
+      expect(digest(source)).toBe(providerEgressContract.afterSHA256)
+      for (const edit of providerEgressContract.edits) {
+        expect(source.split(edit.after)).toHaveLength(2)
+        source = source.replace(edit.after, edit.before)
+      }
+    }
+    expect(digest(source), path).toBe(record.afterSHA256)
+  }
 })
 
 test('0.0.9 UI exception covers only the return-route tile expanded spacing fix', () => {

@@ -5,6 +5,7 @@ import { shallowRef } from 'vue'
 import { getAuthSession } from '@/services/auth.service'
 import { SharedCache } from '@/services/cache.service'
 import { requestManager } from '@/services/request.service'
+import { providerEgressSnapshot } from '@/utils/providerEgress'
 import { validSchedule } from '@/utils/resetSchedule'
 import { getSharedRpc } from '@/utils/rpc'
 import { combineTrafficSnapshots, isNodeUUID, resolveTrafficMetrics, TRAFFIC_METRICS, TRAFFIC_TIME_ZONE, trafficPeriod, trafficQueryRanges, trafficSnapshot } from '@/utils/trafficCycle'
@@ -19,7 +20,8 @@ export function subscribeTrafficCycle(uuid: string, resetDay: number | ResetSche
   if (!isNodeUUID(uuid) || !validSchedule(schedule))
     throw new Error('无效的节点或重置日')
   const admin = getAuthSession().authenticated
-  const key = `${admin ? 'admin' : 'public'}:${uuid}:${schedule.resetDay}:${schedule.timeZone}:${schedule.hour}:${schedule.minute}:${schedule.second ?? 0}`
+  const providerEgress = schedule.quotaSource === 'gcp-standard-egress'
+  const key = `${admin ? 'admin' : 'public'}:${uuid}:${schedule.resetDay}:${schedule.timeZone}:${schedule.hour}:${schedule.minute}:${schedule.second ?? 0}:${providerEgress}`
   let entry = entries.get(key)
   if (!entry) {
     const now = Date.now()
@@ -41,6 +43,17 @@ export function subscribeTrafficCycle(uuid: string, resetDay: number | ResetSche
     if (state.value.value.period.start !== period.start)
       state.value.value = trafficSnapshot('loading', period, now, '正在读取新周期历史')
     try {
+      if (providerEgress) {
+        const sample = await requestManager.run(requestKey, async (signal) => {
+          const response = await fetch(`/assets/atlas-egress-${uuid}.json`, { signal, cache: 'no-store', credentials: 'same-origin' })
+          if (!response.ok || !response.headers.get('content-type')?.includes('application/json'))
+            return null
+          return response.json() as Promise<unknown>
+        }, { retryAttempts: 0, timeout: 5000 })
+        if (state.refs && getAuthSession().authenticated === admin)
+          state.value.value = providerEgressSnapshot(sample, uuid, period, now)
+        return
+      }
       const parts = await requestManager.run(requestKey, signal => Promise.all(trafficQueryRanges(period, end).map(async (range) => {
         const rangeKey = `${key}:${period.start}:${range.start}:${range.end}:${range.maxPoints}`
         const cacheable = range.end <= now - 2 * 3600000
@@ -68,7 +81,7 @@ export function subscribeTrafficCycle(uuid: string, resetDay: number | ResetSche
     }
     catch {
       if (state.refs && getAuthSession().authenticated === admin)
-        state.value.value = trafficSnapshot('error', period, now, '无法读取原生流量历史；未用累计量冒充周期配额')
+        state.value.value = providerEgress ? providerEgressSnapshot(null, uuid, period, now) : trafficSnapshot('error', period, now, '无法读取原生流量历史；未用累计量冒充周期配额')
     }
     finally {
       state.refreshing = false
