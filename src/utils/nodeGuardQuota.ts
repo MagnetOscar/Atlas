@@ -25,6 +25,6 @@ export function nodeGuardQuotaSnapshot(raw: unknown, uuid: string, period: Traff
     up: sample.up,
     down: sample.down,
     source,
-    reason: sample.complete ? '节点流量守护双向累计' : '节点流量守护仅有本周期部分记录，剩余额度未知',
+    reason: sample.complete ? '节点流量守护累计' : '节点流量守护仅有本周期部分记录，剩余额度未知',
   }
 }

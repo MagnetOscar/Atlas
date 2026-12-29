@@ -1,6 +1,6 @@
 # Atlas 当前交接
 
-- 2026-12-30 周期用量：仅新增 `node-traffic-guard` 双向快照来源。验对节点、时段、时间戳及原始字节，保留不完整状态与原有布局。既有 GCP 样本契约和 Komari 统计保留。见 [节点守护接入](docs/node-traffic-guard.md)。
+- 2026-12-29 周期用量：新增 `node-traffic-guard` 快照，继承每个节点的计量方向。验对节点、时段、时间戳及原始字节，保留不完整状态与原有布局。既有 GCP 样本契约和 Komari 统计保留。见 [节点守护接入](docs/node-traffic-guard.md)。
 
 - 2026-12-29 地球定位：使用 [Komari 节点的城市级位置与汇聚点标签](docs/globe-locations.md) 恢复无 IP 的访客视图，保持既有地球样式、节点可见性与连线模式。新增缺省 IP 的浏览器回归、坐标和汇聚点单测以及独立展示契约。
 

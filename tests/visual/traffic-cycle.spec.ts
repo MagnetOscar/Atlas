@@ -114,26 +114,28 @@ test('missing provider feed never falls back to this node’s NIC quota', async 
   expect(state.queries.some(query => query.entity_id === A)).toBe(false)
 })
 
-test('paid node shows guard RX plus TX and leaves the unknown balance hidden', async ({ page }) => {
-  const state = await fixture(page, { nodeTrafficGuard: true, mode: 'sum' })
-  await page.route(`**/assets/atlas-quota-${A}.json`, route => route.fulfill({ json: {
-    schema: 1,
-    node: A,
-    source: 'node-traffic-guard',
-    ...trafficPeriod(18, Date.parse(NOW)),
-    measured: Date.parse(NOW) - 60_000,
-    up: 6_100_000_000,
-    down: 1_700_000_000,
-    complete: false,
-  } }))
-  await page.goto('/')
-  const quota = card(page).locator('[data-machine-traffic]')
-  await expect(quota).toHaveAttribute('data-traffic-used', '7800000000')
-  await expect(quota).toHaveAttribute('data-traffic-basis', 'billing-cycle-partial')
-  await expect(quota).not.toHaveAttribute('data-traffic-remaining')
-  await expect(card(page)).toContainText('已记录（不完整）')
-  expect(state.queries.some(query => query.entity_id === A)).toBe(false)
-})
+for (const [mode, usedBytes] of [['sum', '7800000000'], ['up', '6100000000']] as const) {
+  test(`guard honors ${mode} accounting and keeps partial coverage visible`, async ({ page }) => {
+    const state = await fixture(page, { nodeTrafficGuard: true, mode })
+    await page.route(`**/assets/atlas-quota-${A}.json`, route => route.fulfill({ json: {
+      schema: 1,
+      node: A,
+      source: 'node-traffic-guard',
+      ...trafficPeriod(18, Date.parse(NOW)),
+      measured: Date.parse(NOW) - 60_000,
+      up: 6_100_000_000,
+      down: 1_700_000_000,
+      complete: false,
+    } }))
+    await page.goto('/')
+    const quota = card(page).locator('[data-machine-traffic]')
+    await expect(quota).toHaveAttribute('data-traffic-used', usedBytes)
+    await expect(quota).toHaveAttribute('data-traffic-basis', 'billing-cycle-partial')
+    await expect(quota).not.toHaveAttribute('data-traffic-remaining')
+    await expect(card(page)).toContainText('已记录（不完整）')
+    expect(state.queries.some(query => query.entity_id === A)).toBe(false)
+  })
+}
 for (const size of ['mini', 'compact', 'comfortable', 'large']) {
   for (const width of [390, 1440]) {
     for (const dark of [false, true]) {
