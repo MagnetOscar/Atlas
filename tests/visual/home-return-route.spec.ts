@@ -28,6 +28,23 @@ function summary() {
   } } } }
   return publicSummary(snapshot, Date.parse(AT))
 }
+
+test('Kunming native ICMP uses the existing public route card without TQ or protocol fabrication', async ({ page }) => {
+  const { nativeFixture } = createRequire(import.meta.url)('../companion/native-trace-fixture.cjs')
+  const latest = nativeFixture(AT)
+  latest.uuid = UUID
+  const projected = publicSummary({ schema: 1, nodes: { [UUID]: { enabled: true, state: 'completed', latest } } }, Date.parse(AT))
+  await installKomariFixture(page, { hideEarth: true, themeSettings: { returnRoutesVisible: true, returnRouteHomeTileEnabled: true, returnRouteAutoEnabled: true, returnRouteCompanionEnabled: true } })
+  await page.route('**/api/enhanced-route-probe/v1/summary', r => r.fulfill({ json: projected }))
+  await page.goto('/')
+  const tile = page.locator('[data-node-route-tile]').first()
+  await expect(tile).toContainText('163')
+  await expect(tile).toContainText('4837')
+  await expect(tile).not.toContainText('TcpQuality')
+  await tile.locator('summary').click()
+  await expect(tile.locator('[data-route-tile-details]')).toContainText('kunming-telecom')
+  await expect(tile).not.toContainText('61.166.150.123')
+})
 for (const width of [390, 1440]) {
   for (const dark of [false, true]) {
     test(`two-column public route tile at ${width}px ${dark ? 'dark' : 'light'}`, async ({ page }) => {

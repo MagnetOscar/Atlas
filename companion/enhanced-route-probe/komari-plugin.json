@@ -3,7 +3,7 @@
   "short": "enhanced-route-probe",
   "description": "Native-authenticated route relay and Komari TcpQuality attachment results; no shell or system RPC",
   "author": "casiuna; Transit reference: yyy622hhh and Tony Liu (MIT)",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "channel": "stable",
   "komari": "",
   "entry": "script.js",
@@ -14,7 +14,7 @@
     "data": [
       { "key": "publicSummaryEnabled", "name": "公开三网回程摘要", "type": "switch", "default": false, "help": "明确开启后，访客可读取已授权节点的 ASN 或 TcpQuality 线路／省份摘要；不含逐跳 IP、凭据或租约。原始证据仍私有。" },
       { "key": "enabled", "name": "允许已安装助手轮询采集", "type": "switch", "default": false, "help": "默认关闭。必须另行在对应测试节点安装并启用助手；不会远程安装或执行 Shell。" },
-      { "key": "nodes", "name": "按节点 UUID 的采集策略 JSON", "type": "richtext", "default": "{}", "help": "city 支持 beijing/shanghai/guangzhou/hubei，或经双端白名单授权的 hubei-cdn；collector: tcpquality 接收独立 TcpQuality 结果并停止旧式任务轮询。周期至少60分钟，默认不探测。" },
+      { "key": "nodes", "name": "按节点 UUID 的采集策略 JSON", "type": "richtext", "default": "{}", "help": "city 支持 beijing/shanghai/guangzhou/hubei，或经双端白名单授权的 hubei-cdn；native-traceroute 仅支持固定 kunming 三网 IPv4 ICMP。tcpquality 接收独立 TQ 结果。周期至少60分钟，实际执行时刻由节点本地计划控制，默认不探测。" },
       { "key": "cdnTargets", "name": "管理员审核的 CDN 目标白名单 JSON", "type": "richtext", "default": "{}", "help": "只接受 hubei-cdn 审核目录的三个湖北域名与80/443端口；必须与Helper私有本地配置完全一致。留空对象禁用CDN。不接受任意IP、URL、域名或Shell。" }
     ]
   }

@@ -91,8 +91,9 @@ function automatic(value: unknown, carrier: ReturnCarrier): AutoReturnRoute {
     throw new Error('DNS 解析快照不在采集时间内')
   if (data.protocol !== undefined || data.family !== undefined || data.asnLookup !== undefined) {
     evidenceKeys(data, ['protocol', 'family', 'asnLookup', 'status', 'source', 'direction', 'target', 'collectedAt', 'reachedTarget', 'hops', 'cdn'])
-    if ((data.protocol !== 'tcp' && data.protocol !== 'udp') || data.family !== 4 || !hops.every(h => h.ttl <= 20 && h.ips !== undefined && h.asnSource !== undefined))
-      throw new Error('仅支持显式 IPv4 TCP/UDP 证据')
+    const native = data.protocol === 'icmp' && target.startsWith('kunming-')
+    if ((!native && data.protocol !== 'tcp' && data.protocol !== 'udp') || data.family !== 4 || !hops.every(h => h.ttl <= (native ? 30 : 20) && h.ips !== undefined && h.asnSource !== undefined))
+      throw new Error('仅支持显式 IPv4 TCP/UDP 或昆明 ICMP 证据')
     const asnLookup = parseAsnLookup(data.asnLookup)
     if (hops.some(h => h.asnSource === 'team-cymru') && !asnLookup.enabled)
       throw new Error('Cymru 来源需要外部查询启用记录')
