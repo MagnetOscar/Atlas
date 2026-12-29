@@ -90,6 +90,14 @@ for (const [mode, used] of modes) {
   })
 }
 
+test('a 1200 GB provider quota is shown as 1.20 TB without changing its bytes', async ({ page }) => {
+  await install(page, { trafficFirstNode: { traffic_limit: 1_200_000_000_000 } })
+  await page.goto('/')
+  await expect(card(page).locator('[data-machine-traffic]')).toContainText('1.20 TB')
+  await card(page).click()
+  await expect(page.locator('.instance-detail [data-machine-traffic]')).toContainText('1.20 TB')
+})
+
 test('home aggregate sums all machine counters, including unlimited and offline nodes', async ({ page }) => {
   const calls = watchTrafficQueries(page)
   await install(page, { trafficFirstNode: { traffic_limit: 0, billing_cycle: -1, expired_at: '' } })
