@@ -11,6 +11,9 @@ export const RETURN_CARRIER_NAMES: Record<ReturnCarrier, string> = { telecom: 'ç
 // IDs, never an arbitrary hostname/command. This module only validates data;
 // importing it or changing theme settings never schedules a network probe.
 export const RETURN_TARGETS = {
+  'kunming-telecom': { carrier: 'telecom', address: '61.166.150.123' },
+  'kunming-unicom': { carrier: 'unicom', address: '221.3.131.11' },
+  'kunming-mobile': { carrier: 'mobile', address: '211.139.29.150' },
   'beijing-telecom': { carrier: 'telecom', address: '219.141.140.10' },
   'beijing-unicom': { carrier: 'unicom', address: '202.106.195.68' },
   'beijing-mobile': { carrier: 'mobile', address: '221.179.155.161' },

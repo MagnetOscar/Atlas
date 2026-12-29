@@ -49,7 +49,8 @@ export function parseProbeSnapshot(raw: unknown): ProbeSnapshot {
       else {
         const cdn = latest.schema === 3
         evidenceKeys(latest, ['schema', 'uuid', 'city', 'source', 'collectedAt', 'protocols', 'carriers', ...(cdn ? ['targetBinding', 'dns', 'captures', 'captureOrigin'] : [])])
-        if (!(cdn ? latest.city === CDN_ID : ['beijing', 'shanghai', 'guangzhou', 'hubei'].includes(String(latest.city))) || !Array.isArray(latest.protocols) || !latest.protocols.length || latest.protocols.length > 2 || (cdn && latest.protocols.length !== 2) || new Set(latest.protocols).size !== latest.protocols.length || !latest.protocols.every(p => p === 'tcp' || p === 'udp'))
+        const native = latest.city === 'kunming' && Array.isArray(latest.protocols) && latest.protocols.length === 1 && latest.protocols[0] === 'icmp'
+        if (!(cdn ? latest.city === CDN_ID : ['beijing', 'shanghai', 'guangzhou', 'hubei', 'kunming'].includes(String(latest.city))) || !Array.isArray(latest.protocols) || !latest.protocols.length || latest.protocols.length > 2 || (cdn && latest.protocols.length !== 2) || new Set(latest.protocols).size !== latest.protocols.length || (!native && !latest.protocols.every(p => p === 'tcp' || p === 'udp')) || (latest.city === 'kunming' && !native))
           throw new Error('invalid fixed protocol selection')
         const batchTime = Date.parse(latest.collectedAt)
         if (typeof latest.collectedAt !== 'string' || !UTC_TIME.test(latest.collectedAt) || !Number.isFinite(batchTime) || new Date(batchTime).toISOString().slice(0, 19) !== latest.collectedAt.slice(0, 19))

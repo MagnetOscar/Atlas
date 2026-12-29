@@ -54,6 +54,8 @@ export function parseCdnTrace(value: unknown, carrier: ReturnCarrier): CdnTraceE
   return value as unknown as CdnTraceEvidence
 }
 export function cdnTraceFromSnapshot(latest: Record<string, unknown>, carrier: ReturnCarrier, protocol: ProbeProtocol): CdnTraceEvidence {
+  if (protocol === 'icmp')
+    throw new Error('CDN 不支持原生 ICMP 证据')
   const profile = parseCdnBinding(latest.targetBinding)
   evidenceKeys(latest.dns, RETURN_CARRIERS)
   evidenceKeys(latest.captures, RETURN_CARRIERS)
