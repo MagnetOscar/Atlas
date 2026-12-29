@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import type { ReturnHop } from '@/utils/returnRouteClassification'
 
-export type ProbeProtocol = 'udp' | 'tcp' | 'icmp'
+export type ProbeProtocol = 'udp' | 'tcp'
 export interface AsnLookup { enabled: boolean, queries: number, cacheHits: number, failures: number }
 const V4_PART = /^(?:0|[1-9]\d{0,2})$/
 const HINTS = { CN2: '59.43.', 163: '202.97.', CMI: '223.120.' }

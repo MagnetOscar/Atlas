@@ -20,24 +20,6 @@ const UUID = BASE.uuid
 const snapshot = (latest = structuredClone(BASE)) => ({ schema: 1, nodes: { [UUID]: { enabled: true, state: 'fixture-complete', seenAt: NOW, latest } } })
 const parse = (latest = structuredClone(BASE)) => parseProbeSnapshot(snapshot(latest)).nodes[UUID]!
 
-test('Kunming native ICMP supports private 30-hop evidence and the existing public tile contract', () => {
-  const { publicSummary } = require('../../companion/enhanced-route-probe/public-summary.cjs')
-  const { nativeFixture } = require('../companion/native-trace-fixture.cjs')
-  const latest = nativeFixture(AT)
-  const raw = { schema: 1, nodes: { [latest.uuid]: { enabled: true, state: 'completed', latest } } }
-  expect(() => normalizeResult(latest, latest.uuid, 'kunming', NOW)).not.toThrow()
-  const privateNode = parseProbeSnapshot(raw).nodes[latest.uuid]!
-  expect(privateNode.protocols!.telecom!.icmp!.hops.at(-1)!.ttl).toBe(30)
-  const projected = parseProbeSnapshot(publicSummary(raw, NOW))
-  const merged = withProbeResults({ version: 1, nodes: {} }, latest.uuid, projected)
-  const displayed = resolveReturnRoutes(merged, latest.uuid, true, 24, NOW)
-  expect(displayed[0]!.detail).toContain('kunming-telecom')
-  expect(displayed[0]!.label).toContain('163')
-  expect(JSON.stringify(projected)).not.toContain('61.166.150.123')
-  latest.carriers.telecom.icmp.protocol = 'udp'
-  expect(() => parseProbeSnapshot(raw)).toThrow()
-})
-
 for (const [name, mutate] of invalidV2) {
   test(`helper/plugin/frontend reject invalid schema2 contract: ${name}`, () => {
     const value = structuredClone(BASE)
