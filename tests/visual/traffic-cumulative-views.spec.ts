@@ -1,7 +1,7 @@
 import type { Download, Page } from '@playwright/test'
 import type { VisualFixtureOptions } from './fixtures/komari'
 import { expect, test } from '@playwright/test'
-import { formatBytesSplit, formatBytesWithConfig } from '../../src/utils/helper'
+import { formatTrafficBytesSplit as formatBytesSplit, formatTrafficBytesWithConfig as formatBytesWithConfig } from '../../src/utils/trafficUnits'
 import { installKomariFixture } from './fixtures/komari'
 
 const UUID = '00000000-0000-4000-8000-000000000001'
@@ -89,6 +89,14 @@ for (const [mode, used] of modes) {
     expect(calls).toEqual([])
   })
 }
+
+test('a 1200 GB provider quota is shown as 1.20 TB without changing its bytes', async ({ page }) => {
+  await install(page, { trafficFirstNode: { traffic_limit: 1_200_000_000_000 } })
+  await page.goto('/')
+  await expect(card(page).locator('[data-machine-traffic]')).toContainText('1.20 TB')
+  await card(page).click()
+  await expect(page.locator('.instance-detail [data-machine-traffic]')).toContainText('1.20 TB')
+})
 
 test('home aggregate sums all machine counters, including unlimited and offline nodes', async ({ page }) => {
   const calls = watchTrafficQueries(page)

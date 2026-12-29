@@ -15,8 +15,7 @@ import { UI_CONFIG } from '@/constants/ui'
 import { useAppStore } from '@/stores/app'
 import { useNodesStore } from '@/stores/nodes'
 import * as financeHelper from '@/utils/financeHelper'
-import { formatBytesPerSecondSplit, formatBytesSplit } from '@/utils/helper'
-
+import { formatBytesSplit } from '@/utils/helper'
 import {
   getExpiryDays,
   getHighLoadMetrics,
@@ -27,8 +26,10 @@ import {
   isHighLoadNode,
   isTrafficWarningNode,
 } from '@/utils/nodeMetricsHelper'
+
 import { getRegionDisplayName } from '@/utils/regionHelper'
 import { isFreeNode } from '@/utils/tagHelper'
+import { formatTrafficBytesPerSecondSplit as formatBytesPerSecondSplit, formatTrafficBytesSplit } from '@/utils/trafficUnits'
 
 interface GeneralMetricCard {
   key: GeneralCardKey
@@ -93,7 +94,7 @@ function getMetricSwitchStyle(index: number): Record<string, string> {
 }
 
 function formatBytesText(bytes: number): string {
-  const formatted = formatBytesSplit(bytes, appStore.byteDecimals)
+  const formatted = formatTrafficBytesSplit(bytes, appStore.byteDecimals)
   return `${formatted.value} ${formatted.unit}`
 }
 
@@ -283,9 +284,9 @@ const totalTraffic = computed(() => {
   return { up, down }
 })
 
-const formattedTrafficUp = computed(() => formatBytesSplit(totalTraffic.value.up, appStore.byteDecimals))
-const formattedTrafficDown = computed(() => formatBytesSplit(totalTraffic.value.down, appStore.byteDecimals))
-const totalTrafficTooltip = computed(() => formatBytesSplit(totalTraffic.value.up + totalTraffic.value.down, appStore.byteDecimals))
+const formattedTrafficUp = computed(() => formatTrafficBytesSplit(totalTraffic.value.up, appStore.byteDecimals))
+const formattedTrafficDown = computed(() => formatTrafficBytesSplit(totalTraffic.value.down, appStore.byteDecimals))
+const totalTrafficTooltip = computed(() => formatTrafficBytesSplit(totalTraffic.value.up + totalTraffic.value.down, appStore.byteDecimals))
 
 const formattedSpeedUp = computed(() => formatBytesPerSecondSplit(totalSpeed.value.up, appStore.byteDecimals))
 const formattedSpeedDown = computed(() => formatBytesPerSecondSplit(totalSpeed.value.down, appStore.byteDecimals))

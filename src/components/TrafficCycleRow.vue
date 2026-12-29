@@ -6,8 +6,8 @@ import { useNodeTraffic } from '@/composables/useNodeTraffic'
 import { saveTrafficReset } from '@/services/themeSettings.service'
 import { useAppStore } from '@/stores/app'
 import { stableValue } from '@/utils/atlasManagement'
-import { formatBytesWithConfig } from '@/utils/helper'
 import { formatScheduleTime, validTimeZone } from '@/utils/resetSchedule'
+import { formatTrafficBytesWithConfig as formatBytesWithConfig } from '@/utils/trafficUnits'
 
 const props = defineProps<{ node: NodeData }>()
 const app = useAppStore()

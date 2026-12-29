@@ -8,10 +8,11 @@ import { Input } from '@/components/ui/input'
 import { useNodeTraffic } from '@/composables/useNodeTraffic'
 
 import { useAppStore } from '@/stores/app'
-import { formatBytesPerSecondWithConfig, formatBytesWithConfig, formatUptimeWithFormat } from '@/utils/helper'
+import { formatBytesWithConfig, formatUptimeWithFormat } from '@/utils/helper'
 import { getDiskPercentage, getMemoryPercentage, getTotalTraffic, hasTrafficLimit } from '@/utils/nodeMetricsHelper'
 import { isNodeMatchSearch } from '@/utils/nodeSearch'
 import { formatPriceWithCycle, isFreePrice } from '@/utils/tagHelper'
+import { formatTrafficBytesPerSecondWithConfig as formatBytesPerSecondWithConfig, formatTrafficBytesWithConfig } from '@/utils/trafficUnits'
 
 interface CompareMetric {
   key: string
@@ -55,19 +56,23 @@ function formatBytes(bytes: number): string {
   return formatBytesWithConfig(bytes, appStore.byteDecimals)
 }
 
+function formatTraffic(bytes: number): string {
+  return formatTrafficBytesWithConfig(bytes, appStore.byteDecimals)
+}
+
 function formatSpeed(bytes: number): string {
   return formatBytesPerSecondWithConfig(bytes, appStore.byteDecimals)
 }
 
 function formatMachineTotal(node: NodeData): string {
-  return `${formatBytes(getTotalTraffic(node))}（↑ ${formatBytes(node.net_total_up || 0)} / ↓ ${formatBytes(node.net_total_down || 0)}）`
+  return `${formatTraffic(getTotalTraffic(node))}（↑ ${formatTraffic(node.net_total_up || 0)} / ↓ ${formatTraffic(node.net_total_down || 0)}）`
 }
 
 function formatMachineQuota(node: NodeData): string {
   const traffic = trafficByUUID.value.get(node.uuid)!
   const scope = traffic.basis.value === 'machine-cumulative' ? '累计参考' : traffic.label.value
-  const used = traffic.used.value === null ? traffic.label.value : formatBytes(traffic.used.value)
-  return `${scope} ${used} / ${hasTrafficLimit(node) ? formatBytes(node.traffic_limit) : '∞（无限）'}${traffic.remaining.value === null ? '' : ` · 剩余 ${formatBytes(traffic.remaining.value)}`}`
+  const used = traffic.used.value === null ? traffic.label.value : formatTraffic(traffic.used.value)
+  return `${scope} ${used} / ${hasTrafficLimit(node) ? formatTraffic(node.traffic_limit) : '∞（无限）'}${traffic.remaining.value === null ? '' : ` · 剩余 ${formatTraffic(traffic.remaining.value)}`}`
 }
 
 function clampPercentage(value: number): number {

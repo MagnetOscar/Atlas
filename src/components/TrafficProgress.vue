@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { formatBytes } from '@/utils/helper'
 import { trafficByMode } from '@/utils/trafficCycle'
+import { formatTrafficBytes as formatBytes } from '@/utils/trafficUnits'
 
 export interface TrafficProgressProps {
   upload: number

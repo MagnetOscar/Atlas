@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import TrafficProgress from '@/components/TrafficProgress.vue'
 import { useNodeTraffic } from '@/composables/useNodeTraffic'
 import { useAppStore } from '@/stores/app'
-import { formatBytesWithConfig } from '@/utils/helper'
+import { formatTrafficBytesWithConfig as formatBytesWithConfig } from '@/utils/trafficUnits'
 
 const props = defineProps<{ node: NodeData }>()
 const app = useAppStore()

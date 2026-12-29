@@ -16,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { FINANCE_TAB_ICONS } from '@/constants/financeIcons'
 import * as financeHelper from '@/utils/financeHelper'
 import { formatPriceWithCycle, getDaysUntilExpired, getExpireStatus, isFreeNode, isFreePrice } from '@/utils/tagHelper'
+import { formatTrafficBytesWithConfig } from '@/utils/trafficUnits'
 
 type FinanceTab = 'fixed' | 'metered' | 'rates'
 interface UsageSnapshot {
@@ -209,12 +210,6 @@ function formatHours(hours: number): string {
     return `${hours.toFixed(1)} h`
   return `${(hours / 24).toFixed(1)} d`
 }
-
-function formatTraffic(tib: number): string {
-  if (tib < 0.001)
-    return `${(tib * 1024).toFixed(2)} GiB`
-  return `${tib.toFixed(3)} TiB`
-}
 </script>
 
 <template>
@@ -401,7 +396,7 @@ function formatTraffic(tib: number): string {
 
           <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
             <label class="space-y-1 text-xs">
-              <span class="font-medium">流量单价 / TiB</span>
+              <span class="font-medium">流量单价 / TB</span>
               <Input type="number" min="0" :max="financeHelper.MAX_ESTIMATE_INPUT" step="any" :model-value="meteredSettings.trafficRate" class="h-9" @update:model-value="handleMeteredNumberUpdate('trafficRate', $event)" />
             </label>
             <label class="space-y-1 text-xs">
@@ -438,7 +433,7 @@ function formatTraffic(tib: number): string {
                 计费流量
               </div>
               <div class="mt-1 font-semibold tabular-nums">
-                {{ formatTraffic(selectedEstimate.trafficTiB) }}
+                {{ formatTrafficBytesWithConfig(selectedEstimate.trafficBytes) }}
               </div>
               <div class="mt-1 text-[11px] text-muted-foreground">
                 {{ trafficModeLabels[meteredSettings.trafficMode] }}

@@ -20,13 +20,14 @@ import { useNodesStore } from '@/stores/nodes'
 import { formatCityNameZh } from '@/utils/cityNameHelper'
 import { getCpuBenchmarkRating, getPassMarkCpuLookupUrl } from '@/utils/cpuBenchmark'
 import * as financeHelper from '@/utils/financeHelper'
-import { formatBytesPerSecondWithConfig, formatBytesWithConfig, formatUptimeWithFormat } from '@/utils/helper'
+import { formatBytesWithConfig, formatUptimeWithFormat } from '@/utils/helper'
 import { parseNodeDisplayTags } from '@/utils/nodeDisplayTags'
-
 import { getOSImage, getOSName } from '@/utils/osImageHelper'
-import { getRegionCode, getRegionDisplayName } from '@/utils/regionHelper'
 
+import { getRegionCode, getRegionDisplayName } from '@/utils/regionHelper'
 import { formatPrice, formatPriceWithCycle, getExpireStatus, getExpireText, isFreePrice } from '@/utils/tagHelper'
+
+import { formatTrafficBytesPerSecondWithConfig as formatBytesPerSecondWithConfig, formatTrafficBytesWithConfig } from '@/utils/trafficUnits'
 
 const LoadChart = defineAsyncComponent(() => import('@/components/LoadChart.vue'))
 const PingChart = defineAsyncComponent(() => import('@/components/PingChart.vue'))
@@ -180,6 +181,7 @@ const hasPeak = computed(() => peakNetOut.value > 0 || peakNetIn.value > 0)
 const showPrice = computed(() => appStore.privateFeaturesAllowed || !appStore.hidePriceWhenLoggedOut)
 
 const formatBytes = (bytes: number) => formatBytesWithConfig(bytes, appStore.byteDecimals)
+const formatTraffic = (bytes: number) => formatTrafficBytesWithConfig(bytes, appStore.byteDecimals)
 const formatBytesPerSecond = (bytes: number) => formatBytesPerSecondWithConfig(bytes, appStore.byteDecimals)
 const formatUptime = (seconds: number) => formatUptimeWithFormat(seconds, 'minute')
 const getRegionAltText = (region: string) => getRegionDisplayName(region) || getRegionCode(region)
@@ -303,10 +305,10 @@ const trafficTotal = computed(() => trafficUp.value + trafficDown.value)
 const { used: trafficUsed, percentage: trafficUsedPercentage, remaining: trafficRemaining, label: trafficLabel, basis: trafficBasis, up: cycleUp, down: cycleDown, configured: cycleConfigured } = useNodeTraffic(data)
 const hasTrafficLimit = computed(() => (data.value?.traffic_limit ?? 0) > 0)
 const trafficUsageText = computed(() => {
-  const usedText = trafficUsed.value === null ? trafficLabel.value : formatBytes(trafficUsed.value)
-  const quota = hasTrafficLimit.value ? formatBytes(data.value?.traffic_limit ?? 0) : '∞（无限流量）'
+  const usedText = trafficUsed.value === null ? trafficLabel.value : formatTraffic(trafficUsed.value)
+  const quota = hasTrafficLimit.value ? formatTraffic(data.value?.traffic_limit ?? 0) : '∞（无限流量）'
   const scope = trafficBasis.value === 'machine-cumulative' ? '累计参考' : trafficLabel.value
-  return `${scope} ${usedText} / ${quota}${trafficRemaining.value === null ? '' : ` · 剩余 ${formatBytes(trafficRemaining.value)}`}`
+  return `${scope} ${usedText} / ${quota}${trafficRemaining.value === null ? '' : ` · 剩余 ${formatTraffic(trafficRemaining.value)}`}`
 })
 
 function getDetailMetricCard(key: DetailMetricCardKey): MetricCard {
@@ -366,9 +368,9 @@ function getDetailMetricCard(key: DetailMetricCardKey): MetricCard {
       return { key, label: '实时下行', value: speed.value, unit: speed.unit, icon: 'tabler:chevrons-down' }
     }
     case 'totalTraffic': {
-      const traffic = splitMeasurement(formatBytes(trafficTotal.value))
-      const up = formatBytes(trafficUp.value)
-      const down = formatBytes(trafficDown.value)
+      const traffic = splitMeasurement(formatTraffic(trafficTotal.value))
+      const up = formatTraffic(trafficUp.value)
+      const down = formatTraffic(trafficDown.value)
       return { key, label: '总流量', value: traffic.value, unit: traffic.unit, icon: 'tabler:arrows-transfer-up-down', tooltip: `↑ ${up} / ↓ ${down}` }
     }
     case 'trafficQuota':
@@ -704,17 +706,17 @@ const metricCards = computed<MetricCard[]>(() => appStore.detailMetricCardOrder.
                   </Badge>
                   <div class="flex-1" />
                   <span class="hidden sm:block text-[11px] font-medium text-foreground/70">
-                    上行 / 下行：{{ formatBytes(trafficUp) }} / {{ formatBytes(trafficDown) }}
+                    上行 / 下行：{{ formatTraffic(trafficUp) }} / {{ formatTraffic(trafficDown) }}
                   </span>
                 </div>
                 <span class="text-xs sm:text-sm break-all" data-machine-traffic :data-traffic-basis="trafficBasis" :data-traffic-used="trafficUsed" :data-traffic-percentage="trafficUsedPercentage" :data-traffic-remaining="trafficRemaining">{{ trafficUsageText }}</span>
                 <div v-if="cycleConfigured" class="flex flex-wrap gap-x-3 text-[10px] text-muted-foreground">
-                  <span data-cycle-direction="up">周期上行 {{ cycleUp === null ? '—' : formatBytes(cycleUp) }}</span>
-                  <span data-cycle-direction="down">周期下行 {{ cycleDown === null ? '—' : formatBytes(cycleDown) }}</span>
+                  <span data-cycle-direction="up">周期上行 {{ cycleUp === null ? '—' : formatTraffic(cycleUp) }}</span>
+                  <span data-cycle-direction="down">周期下行 {{ cycleDown === null ? '—' : formatTraffic(cycleDown) }}</span>
                 </div>
                 <div class="flex flex-wrap gap-x-3 text-[10px] text-muted-foreground">
-                  <span data-machine-direction="up">累计上行 {{ formatBytes(trafficUp) }}</span>
-                  <span data-machine-direction="down">累计下行 {{ formatBytes(trafficDown) }}</span>
+                  <span data-machine-direction="up">累计上行 {{ formatTraffic(trafficUp) }}</span>
+                  <span data-machine-direction="down">累计下行 {{ formatTraffic(trafficDown) }}</span>
                 </div>
                 <span v-if="hasPeak" class="text-[10px] text-muted-foreground/80 flex items-center gap-2 leading-none">
                   <span>近一天峰值</span>

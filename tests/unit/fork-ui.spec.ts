@@ -15,8 +15,17 @@ const billingContract = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/ho
 const trafficDataContract = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/traffic-data-20261120.json'), 'utf8')) as { components: Record<string, string>, protectedFiles: Record<string, string> }
 const routeSpacingContract = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/home-ui-0.0.9.json'), 'utf8')) as { components: Record<string, string>, protectedFiles: Record<string, string> }
 const mobileWidthContract = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/home-ui-0.0.12.json'), 'utf8')) as { components: Record<string, string>, protectedFiles: Record<string, string>, allowedStyle: string }
+const trafficUnitsContract = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/traffic-units-20261229.json'), 'utf8')) as { files: Record<string, { beforeSHA256: string, afterSHA256: string }>, nodeCardReverseEdits: Array<{ before: string, after: string }> }
+function beforeTrafficUnitFix(source: string): string {
+  let value = source.replaceAll('\r\n', '\n')
+  for (const edit of [...trafficUnitsContract.nodeCardReverseEdits].reverse()) {
+    expect(value.split(edit.after)).toHaveLength(2)
+    value = value.replace(edit.after, edit.before)
+  }
+  return value
+}
 function beforeMobileWidthFix(source: string): string {
-  return source.replaceAll('\r\n', '\n').replace(mobileWidthContract.allowedStyle, '')
+  return beforeTrafficUnitFix(source).replace(mobileWidthContract.allowedStyle, '')
 }
 const homeUiContract = {
   components: { ...homeUi005Contract.components, ...globeContract.components, ...pulseContract.components, ...billingContract.components, ...routeSpacingContract.components, ...mobileWidthContract.components },
@@ -28,9 +37,23 @@ test('0.0.12 mobile width exception adds only the explicit carrier-panel child w
   expect(Object.keys(mobileWidthContract.components)).toEqual([path])
   expect(Object.keys(mobileWidthContract.protectedFiles)).toEqual([path])
   expect(mobileWidthContract.allowedStyle).toBe('\n.node-card [data-node-ping-bars] > div {\n  width: 100%;\n}\n')
-  const source = readFileSync(resolve(root, path), 'utf8').replaceAll('\r\n', '\n')
+  const source = beforeTrafficUnitFix(readFileSync(resolve(root, path), 'utf8'))
   expect(source.split(mobileWidthContract.allowedStyle)).toHaveLength(2)
-  expect(digest(protectedContent(path, beforeMobileWidthFix(source)))).toBe(trafficDataContract.protectedFiles[path])
+  expect(digest(protectedContent(path, source.replace(mobileWidthContract.allowedStyle, '')))).toBe(trafficDataContract.protectedFiles[path])
+})
+
+test('traffic SI formatting changes preserve the exact published NodeCard after reversing only approved formatter edits', () => {
+  const path = 'src/components/NodeCard.vue'
+  const source = readFileSync(resolve(root, path), 'utf8').replaceAll('\r\n', '\n')
+  expect(digest(source)).toBe(trafficUnitsContract.files[path]!.afterSHA256)
+  expect(digest(beforeTrafficUnitFix(source))).toBe(trafficUnitsContract.files[path]!.beforeSHA256)
+  expect(presentation(source)).toBe(presentation(beforeTrafficUnitFix(source)))
+})
+
+test('network SI formatting is limited to the explicitly reviewed display surfaces', () => {
+  expect(Object.keys(trafficUnitsContract.files)).toHaveLength(14)
+  for (const [path, record] of Object.entries(trafficUnitsContract.files))
+    expect(digest(readFileSync(resolve(root, path), 'utf8').replaceAll('\r\n', '\n')), path).toBe(record.afterSHA256)
 })
 
 test('0.0.9 UI exception covers only the return-route tile expanded spacing fix', () => {
@@ -124,6 +147,8 @@ test('fork globe/map sources, image assets, styles, defaults and screenshot refe
     }
     if (path === 'src/stores/app.ts')
       value = Buffer.from(value.toString().replace(/^.*const returnRouteHomeTileEnabled = .*\r?\n/m, '').replace(/^ {4}returnRouteHomeTileEnabled,\r?\n/m, ''))
+    if (path === 'src/components/NodeCard.vue')
+      value = Buffer.from(beforeTrafficUnitFix(value.toString()))
     expect(digest(protectedContent(path, value)), path).toBe(homeUiContract.protectedFiles[path] ?? displayContract.protectedFiles[path] ?? expected)
   }
 })

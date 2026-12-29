@@ -88,11 +88,21 @@ test('existing metered estimator uses machine totals and saves SGD settings', ()
   const settings = { currency: 'SGD' as const, trafficMode: 'sum' as const, trafficRate: 2, timeRate: 3, manualHours: 4, oneTimeFee: 5 }
   setStoredMeteredEstimateSettings('test-node', settings)
   expect(getStoredMeteredEstimateSettings('test-node')).toEqual(settings)
-  const result = calculateMeteredEstimate({ net_total_up: 1024 ** 4, net_total_down: 2 * 1024 ** 4 } as NodeData, settings)
-  expect(result.trafficBytes).toBe(3 * 1024 ** 4)
+  const result = calculateMeteredEstimate({ net_total_up: 1000 ** 4, net_total_down: 2 * 1000 ** 4 } as NodeData, settings)
+  expect(result.trafficBytes).toBe(3 * 1000 ** 4)
   expect(result.totalCost).toBe(23)
   clearStoredMeteredEstimateSettings('test-node')
   expect(getStoredMeteredEstimateSettings('test-node').currency).toBe('USD')
+})
+
+test('legacy metered pricing preserves the estimate when displayed per decimal TB', () => {
+  values.set('theme:usage-estimator:v1:test-node', JSON.stringify({ trafficRate: 10 }))
+  const settings = getStoredMeteredEstimateSettings('test-node')
+  expect(calculateMeteredEstimate({ net_total_up: 2 * 1024 ** 4 } as NodeData, settings).trafficCost).toBeCloseTo(20)
+  setStoredMeteredEstimateSettings('test-node', settings)
+  expect(getStoredMeteredEstimateSettings('test-node')).toEqual(settings)
+  clearStoredMeteredEstimateSettings('test-node')
+  expect(getStoredMeteredEstimateSettings('test-node').trafficRate).toBe(0)
 })
 
 test('online response fixture is cached with SGD; the second call does not fetch', async () => {

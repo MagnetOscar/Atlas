@@ -10,8 +10,9 @@ import { useVisitorAudit } from '@/composables/useVisitorAudit'
 import { buildSnapshotCsvAsync, buildSnapshotJsonAsync, downloadText } from '@/services/snapshot.service'
 import { useAppStore } from '@/stores/app'
 import * as financeHelper from '@/utils/financeHelper'
-import { formatBytesPerSecondWithConfig, formatBytesWithConfig, formatDateTime, formatUptimeWithFormat } from '@/utils/helper'
+import { formatBytesWithConfig, formatDateTime, formatUptimeWithFormat } from '@/utils/helper'
 import { getTrafficUsed, getTrafficUsedPercentage } from '@/utils/nodeMetricsHelper'
+import { BYTES_PER_GB, formatTrafficBytesPerSecondWithConfig as formatBytesPerSecondWithConfig, formatTrafficBytesWithConfig } from '@/utils/trafficUnits'
 
 interface SnapshotRow {
   uuid: string
@@ -77,6 +78,10 @@ function formatBytes(bytes: number): string {
   return formatBytesWithConfig(bytes, appStore.byteDecimals)
 }
 
+function formatTraffic(bytes: number): string {
+  return formatTrafficBytesWithConfig(bytes, appStore.byteDecimals)
+}
+
 function formatSpeed(bytes: number): string {
   return formatBytesPerSecondWithConfig(bytes, appStore.byteDecimals)
 }
@@ -100,7 +105,7 @@ function formatStatus(online: boolean): string {
 }
 
 function formatLimit(bytes: number): string {
-  return bytes > 0 ? formatBytes(bytes) : '无限制'
+  return bytes > 0 ? formatTraffic(bytes) : '无限制'
 }
 
 function formatDate(value: string): string {
@@ -136,7 +141,7 @@ function getCostPerMemoryGb(row: SnapshotRow): number | null {
 }
 
 function getCostPerTrafficGb(row: SnapshotRow): number | null {
-  const trafficGb = row.trafficLimitBytes / 1024 ** 3
+  const trafficGb = row.trafficLimitBytes / BYTES_PER_GB
   return trafficGb > 0 ? row.monthlyCostNative / trafficGb : null
 }
 
@@ -222,7 +227,7 @@ const csvColumns: CsvColumn[] = [
   { label: '硬盘使用', value: row => formatBytes(row.diskUsedBytes) },
   { label: '硬盘总量', value: row => formatBytes(row.diskTotalBytes) },
   { label: '硬盘使用率', value: row => formatPercent(getPercent(row.diskUsedBytes, row.diskTotalBytes)) },
-  { label: '流量', value: row => formatBytes(row.trafficUsedBytes) },
+  { label: '流量', value: row => formatTraffic(row.trafficUsedBytes) },
   { label: '流量数据口径', value: row => row.trafficDataStatus },
   { label: 'Komari 配置流量口径', value: row => row.trafficBasis },
   { label: '流量限额', value: row => formatLimit(row.trafficLimitBytes) },
@@ -304,7 +309,7 @@ function buildJsonNode(row: SnapshotRow) {
         basis: row.trafficBasis,
         scope: 'machine-cumulative-not-provider-bill',
         usedBytes: row.trafficUsedBytes,
-        used: formatBytes(row.trafficUsedBytes),
+        used: formatTraffic(row.trafficUsedBytes),
         limit: formatLimit(row.trafficLimitBytes),
         usage: row.trafficUsedPercent !== null ? formatPercent(row.trafficUsedPercent) : '无限制',
       },

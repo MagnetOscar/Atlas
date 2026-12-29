@@ -3,6 +3,7 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: './unit',
   testMatch: [
+    'traffic-units.spec.ts',
     'carrier-family.spec.ts',
     'display-preferences.spec.ts',
     'request-manager.spec.ts',

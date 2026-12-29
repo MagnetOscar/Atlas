@@ -26,6 +26,7 @@ import { formatBytes, formatBytesSplit } from '@/utils/helper'
 import { comparePingTaskOrder, createPingTaskOrderMap, metricTags, normalizeMetricSeriesList } from '@/utils/metricSeries'
 import { fillMissingTimePoints } from '@/utils/recordHelper'
 import { getSharedRpc } from '@/utils/rpc'
+import { formatTrafficBytes, formatTrafficBytesSplit } from '@/utils/trafficUnits'
 import '@/utils/echarts' // 共享 ECharts 配置
 
 const props = defineProps<{
@@ -86,7 +87,7 @@ const REALTIME_METRIC_REFRESH_MS = 30_000
 interface MetricChartSeriesData {
   name: string
   color: string
-  kind: 'bytes' | 'bytesPerSecond' | 'count' | 'milliseconds' | 'percent' | 'temperature'
+  kind: 'bytes' | 'trafficBytes' | 'bytesPerSecond' | 'count' | 'milliseconds' | 'percent' | 'temperature'
   data: Array<[string, number | null]>
   dashed?: boolean
 }
@@ -786,10 +787,10 @@ function gpuDeviceEntries(): Array<{ index: number, name: string }> {
 }
 
 const trafficChartSeries = computed<MetricChartSeriesData[]>(() => [
-  recordMetricSeries('下载流量', chartColors.quinary, 'bytes', record => record.net_total_down),
-  recordMetricSeries('上传流量', chartColors.quaternary, 'bytes', record => record.net_total_up),
-  recordMetricSeries('周期下载', chartColors.tertiary, 'bytes', record => record.traffic_down, true),
-  recordMetricSeries('周期上传', chartColors.secondary, 'bytes', record => record.traffic_up, true),
+  recordMetricSeries('下载流量', chartColors.quinary, 'trafficBytes', record => record.net_total_down),
+  recordMetricSeries('上传流量', chartColors.quaternary, 'trafficBytes', record => record.net_total_up),
+  recordMetricSeries('周期下载', chartColors.tertiary, 'trafficBytes', record => record.traffic_down, true),
+  recordMetricSeries('周期上传', chartColors.secondary, 'trafficBytes', record => record.traffic_up, true),
 ].filter(seriesHasData))
 
 const gpuMemoryChartSeries = computed<MetricChartSeriesData[]>(() => gpuDeviceEntries().flatMap((device, index) => {
@@ -1219,7 +1220,7 @@ const networkChartOption = computed(() => ({
       for (const item of p) {
         const colorDot = `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${item.color};margin-right:8px;flex-shrink:0"></span>`
         const label = item.seriesName === '下载' ? '↓ 下载' : '↑ 上传'
-        html += `<div style="display:flex;align-items:center">${colorDot}<span>${label}</span><span style="margin-left:auto;font-weight:600;margin-left:16px">${formatBytes(item.value)}/s</span></div>`
+        html += `<div style="display:flex;align-items:center">${colorDot}<span>${label}</span><span style="margin-left:auto;font-weight:600;margin-left:16px">${formatTrafficBytes(item.value)}/s</span></div>`
       }
       html += '</div>'
       return html
@@ -1242,7 +1243,7 @@ const networkChartOption = computed(() => ({
     nameTextStyle: { color: chartThemeColors.value.textSecondary, padding: [0, 40, 0, 0] },
     axisLabel: {
       ...baseYAxisConfig.value.axisLabel,
-      formatter: (val: number) => formatBytes(val),
+      formatter: (val: number) => formatTrafficBytes(val),
     },
   },
   series: [
@@ -1706,16 +1707,16 @@ onMounted(() => {
                 <span class="flex flex-row items-center justify-center gap-0.5">
                   <Icon icon="tabler:chevron-up" width="12" height="12" />
                   <template v-if="latestStatus?.net_out != null">
-                    {{ formatBytesSplit(latestStatus.net_out).value }}
-                    {{ formatBytesSplit(latestStatus.net_out).unit }}/s
+                    {{ formatTrafficBytesSplit(latestStatus.net_out).value }}
+                    {{ formatTrafficBytesSplit(latestStatus.net_out).unit }}/s
                   </template>
                   <template v-else>-</template>
                 </span>
                 <span class="flex flex-row items-center justify-center gap-0.5">
                   <Icon icon="tabler:chevron-down" width="12" height="12" />
                   <template v-if="latestStatus?.net_in != null">
-                    {{ formatBytesSplit(latestStatus.net_in).value }}
-                    {{ formatBytesSplit(latestStatus.net_in).unit }}/s
+                    {{ formatTrafficBytesSplit(latestStatus.net_in).value }}
+                    {{ formatTrafficBytesSplit(latestStatus.net_in).unit }}/s
                   </template>
                   <template v-else>-</template>
                 </span>
