@@ -5,7 +5,7 @@
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const JOB_ID = /^[0-9a-f]{48}$/
 const HELPER_VERSION = /^\d+\.\d+\.\d+(?:[-+][0-9A-Z.+-]{1,80})?$/i
-const CITIES = ['beijing', 'shanghai', 'guangzhou', 'hubei', 'kunming']
+const CITIES = ['beijing', 'shanghai', 'guangzhou', 'hubei']
 const CARRIERS = ['telecom', 'unicom', 'mobile']
 const RAW_HASH = /^[a-f0-9]{64}$/
 const CDN_ID = 'hubei-cdn'
@@ -43,7 +43,6 @@ function publicV4(ip) {
 }
 const STATUSES = ['ok', 'unknown', 'timeout', 'permission-denied', 'no-traceroute', 'probe-failed', 'output-limit']
 const TARGETS = {
-  kunming: ['61.166.150.123', '221.3.131.11', '211.139.29.150'],
   beijing: ['219.141.140.10', '202.106.195.68', '221.179.155.161'],
   shanghai: ['202.96.209.133', '210.22.97.1', '211.136.112.200'],
   guangzhou: ['58.60.188.222', '210.21.196.6', '120.196.165.24'],
@@ -68,8 +67,7 @@ function policy(raw) {
     assert(UUID.test(uuid), 'UUID required')
     const item = nodes[uuid]
     keys(item, ['enabled', 'city', 'periodMinutes', 'collector'])
-    assert(item.collector === undefined || item.collector === 'tcpquality' || item.collector === 'native-traceroute', 'invalid collector')
-    assert(item.collector !== 'native-traceroute' || item.city === 'kunming', 'native collector requires fixed Kunming targets')
+    assert(item.collector === undefined || item.collector === 'tcpquality', 'invalid collector')
     assert(typeof item.enabled === 'boolean' && (CITIES.includes(item.city) || Object.hasOwn(cdnTargets, item.city)), 'invalid node policy')
     assert(Number.isInteger(item.periodMinutes) && item.periodMinutes >= 60 && item.periodMinutes <= 10080, 'period must be 60–10080 minutes')
   }
@@ -120,8 +118,7 @@ function normalizeV2Result(result, uuid, city, now) {
   keys(result, ['schema', 'uuid', 'city', 'collectedAt', 'source', 'carriers', 'protocols', ...(cdn ? ['targetBinding', 'dns', 'captures', 'captureOrigin'] : [])])
   assert(result.uuid === uuid && result.city === city && (cdn ? city === CDN_ID : CITIES.includes(city)), 'result binding mismatch')
   assert((cdn ? ['helper', 'replay'] : ['helper', 'fixture']).includes(result.source), 'invalid source')
-  const native = city === 'kunming' && Array.isArray(result.protocols) && result.protocols.length === 1 && result.protocols[0] === 'icmp'
-  assert(Array.isArray(result.protocols) && result.protocols.length >= 1 && result.protocols.length <= 2 && new Set(result.protocols).size === result.protocols.length && (native || result.protocols.every(p => p === 'udp' || p === 'tcp')) && (city !== 'kunming' || native), 'fixed protocols required')
+  assert(Array.isArray(result.protocols) && result.protocols.length >= 1 && result.protocols.length <= 2 && new Set(result.protocols).size === result.protocols.length && result.protocols.every(p => p === 'udp' || p === 'tcp'), 'fixed protocols required')
   const collectedAt = evidenceTime(result.collectedAt, now)
   let profile
   if (cdn) {
@@ -157,7 +154,7 @@ function normalizeV2Result(result, uuid, city, now) {
       const row = result.carriers[carrier][protocol]
       keys(row, ['protocol', 'family', 'direction', 'target', 'collectedAt', 'status', 'reachedTarget', 'hops', 'asnLookup'])
       assert(row.protocol === protocol && row.family === 4 && row.direction === 'node-to-cn' && row.target === `${city}-${carrier}`, 'fixed IPv4 target/protocol required')
-      assert(STATUSES.includes(row.status) && typeof row.reachedTarget === 'boolean' && Array.isArray(row.hops) && row.hops.length <= (native ? 30 : 20), 'invalid protocol result')
+      assert(STATUSES.includes(row.status) && typeof row.reachedTarget === 'boolean' && Array.isArray(row.hops) && row.hops.length <= 20, 'invalid protocol result')
       const at = evidenceTime(row.collectedAt, Date.parse(collectedAt))
       assert(Date.parse(at) <= Date.parse(collectedAt), 'protocol time after batch')
       keys(row.asnLookup, ['enabled', 'queries', 'cacheHits', 'failures'])
@@ -167,7 +164,7 @@ function normalizeV2Result(result, uuid, city, now) {
       const ttls = new Set()
       const hops = row.hops.map((hop) => {
         keys(hop, ['ttl', 'asns', 'ips', 'asnSource', 'prefixHints'])
-        assert(Number.isInteger(hop.ttl) && hop.ttl >= 1 && hop.ttl <= (native ? 30 : 20) && !ttls.has(hop.ttl), 'invalid hop TTL')
+        assert(Number.isInteger(hop.ttl) && hop.ttl >= 1 && hop.ttl <= 20 && !ttls.has(hop.ttl), 'invalid hop TTL')
         ttls.add(hop.ttl)
         assert(Array.isArray(hop.ips) && hop.ips.length <= 4 && hop.ips.every(ipv4) && new Set(hop.ips).size === hop.ips.length, 'invalid IPv4 responses')
         assert(Array.isArray(hop.asns) && hop.asns.length <= 4 && hop.asns.every(n => Number.isInteger(n) && n > 0 && n <= 4294967295) && new Set(hop.asns).size === hop.asns.length, 'invalid ASN')
@@ -267,8 +264,6 @@ class Coordinator {
     const job = node.job
     assert(config.enabled && config.nodes[uuid] && config.nodes[uuid].enabled, 'node disabled')
     assert(job && job.city === config.nodes[uuid].city, 'policy changed')
-    if (config.nodes[uuid].collector === 'native-traceroute')
-      assert(body.result?.schema === 2 && body.result.protocols?.length === 1 && body.result.protocols[0] === 'icmp', 'native collector requires explicit ICMP evidence')
     assert(job && job.id === body.job_id && job.lease === body.lease, 'lease mismatch')
     assert(body.result?.source !== 'replay', 'historical replay requires disabled administrator restore')
     if (job.city === CDN_ID)
