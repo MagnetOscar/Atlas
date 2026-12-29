@@ -1,0 +1,19 @@
+{
+  "authorization": "GCP egress quota may show its source label in the existing period details row.",
+  "path": "src/components/TrafficCycleRow.vue",
+  "afterSHA256": "a8dbd7d79f4ae3237dd08c5945ebc961f7b6990cce07e709077a0c94c1996bf9",
+  "edits": [
+    {
+      "before": "import { ref, watch } from 'vue'\n",
+      "after": "import { computed, ref, watch } from 'vue'\n"
+    },
+    {
+      "before": "",
+      "after": "const breakdown = computed(() => basis.value === 'provider-egress' ? '公网出站' : `↑ ${formatBytesWithConfig(up.value ?? 0, app.byteDecimals)} / ↓ ${formatBytesWithConfig(down.value ?? 0, app.byteDecimals)}`)\n"
+    },
+    {
+      "before": "      <span v-if=\"available && resetDay\" data-cycle-breakdown class=\"mt-1 block text-[10px] text-muted-foreground\">↑ {{ formatBytesWithConfig(up ?? 0, app.byteDecimals) }} / ↓ {{ formatBytesWithConfig(down ?? 0, app.byteDecimals) }}</span>\n",
+      "after": "      <span v-if=\"available && resetDay\" data-cycle-breakdown class=\"mt-1 block text-[10px] text-muted-foreground\">{{ breakdown }}</span>\n"
+    }
+  ]
+}

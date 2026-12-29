@@ -10,7 +10,7 @@ const A = '00000000-0000-4000-8000-000000000001'
 const B = '00000000-0000-4000-8000-000000000002'
 const GIB = 1024 ** 3
 const NOW = '2026-11-12T04:00:00.000Z'
-async function fixture(page: Page, options: { configured?: boolean, dark?: boolean, size?: string, missing?: boolean, mode?: VisualFixtureOptions['trafficLimitType'], guest?: boolean, largeLifetime?: boolean } = {}) {
+async function fixture(page: Page, options: { configured?: boolean, dark?: boolean, size?: string, missing?: boolean, mode?: VisualFixtureOptions['trafficLimitType'], guest?: boolean, largeLifetime?: boolean, providerEgress?: boolean } = {}) {
   const state = {
     settings: { themeMode: options.dark ? 'dark' : 'light', hideEarth: true, hideGeneralCard: true, visitorInfoEnabled: false, rpcTransportMode: 'http', disablePageAnimation: true, nodeCardSize: options.size ?? 'compact', transitCarrierPingRules: 'PRESERVE_RELAY', displayCurrency: 'SGD', unknownFuture: { untouched: true }, trafficCycleConfig: JSON.stringify({ version: 1, timeZone: 'Asia/Shanghai', nodes: options.configured === false ? {} : { [A]: { resetDay: 18 }, [B]: { resetDay: 5 } } }), returnRoutesVisible: true, returnRouteConfig: JSON.stringify({ version: 1, nodes: { [A]: { manual: { unicom: { label: '10099', updatedAt: NOW }, telecom: { label: 'CN2GIA', updatedAt: NOW }, mobile: { label: 'CMI2', updatedAt: NOW } }, auto: {} } } }) } as Record<string, unknown>,
     writes: [] as Record<string, unknown>[],
@@ -18,6 +18,11 @@ async function fixture(page: Page, options: { configured?: boolean, dark?: boole
     missing: options.missing ?? false,
     failAfterCommit: false,
     loggedIn: !options.guest,
+  }
+  if (options.providerEgress) {
+    const cycle = JSON.parse(String(state.settings.trafficCycleConfig))
+    cycle.nodes[A].quotaSource = 'gcp-standard-egress'
+    state.settings.trafficCycleConfig = JSON.stringify(cycle)
   }
   await installKomariFixture(page, { themeShort: 'Atlas', loggedIn: !options.guest, dark: options.dark, hideEarth: true, firstNodeName: 'Wendy', userTags: 'CN2GIA<blue>;10099<red>;长标签用于截断与悬停完整展示abcdefghijklmnopqrstuvwxyz', trafficNow: NOW, trafficLimitType: options.mode, themeSettings: state.settings, noPingTasks: true, largeLifetimeTraffic: options.largeLifetime, ...(options.largeLifetime ? { trafficFirstNode: { traffic_limit: 1024 * GIB }, detailMetricCardKeys: ['totalTraffic', 'trafficQuota'] } : {}) })
   const pub = () => ({ allow_cors: false, custom_body: '', custom_head: '', description: 'EXPLICIT LOCAL TRAFFIC CYCLE MOCK', disable_password_login: false, oauth_enable: false, oauth_provider: '', private_site: false, record_enabled: true, record_preserve_time: 1080, ping_record_preserve_time: 720, sitename: 'Komari Visual Lab', theme: 'Atlas', theme_settings: state.settings })
@@ -77,6 +82,35 @@ async function openNodes(page: Page) {
 function card(page: Page) {
   return page.getByRole('button', { name: '查看节点 Wendy 详情', exact: true })
 }
+
+test('provider egress quota is shared by card, list and detail while native traffic remains independent', async ({ page }) => {
+  const state = await fixture(page, { providerEgress: true, mode: 'up' })
+  const period = trafficPeriod(18, Date.parse(NOW))
+  await page.route(`**/assets/atlas-egress-${A}.json`, route => route.fulfill({ json: {
+    schema: 1,
+    node: A,
+    bytes: 1934435564,
+    ...period,
+    measured: Date.parse(NOW) - 60000,
+  } }))
+  await page.goto('/')
+  await expect(card(page).locator('[data-machine-traffic]')).toContainText('1.9 GB')
+  await expect(card(page).locator('[data-machine-traffic]')).toHaveAttribute('data-traffic-basis', 'provider-egress')
+  await page.getByRole('button', { name: '列表视图', exact: true }).click()
+  await expect(card(page).locator('[data-machine-traffic]')).toHaveAttribute('data-traffic-used', '1934435564')
+  await card(page).click()
+  await expect(page.locator('.instance-detail [data-machine-traffic]')).toContainText('1.9 GB')
+  expect(state.queries.some(query => query.entity_id === A)).toBe(false)
+})
+
+test('missing provider feed never falls back to this node’s NIC quota', async ({ page }) => {
+  const state = await fixture(page, { providerEgress: true })
+  await page.route(`**/assets/atlas-egress-${A}.json`, route => route.fulfill({ status: 404 }))
+  await page.goto('/')
+  await expect(card(page).locator('[data-machine-traffic]')).toContainText('公网出站待更新')
+  await expect(card(page).locator('[data-machine-traffic]')).not.toHaveAttribute('data-traffic-used')
+  expect(state.queries.some(query => query.entity_id === A)).toBe(false)
+})
 for (const size of ['mini', 'compact', 'comfortable', 'large']) {
   for (const width of [390, 1440]) {
     for (const dark of [false, true]) {

@@ -22,6 +22,7 @@ export interface TrafficCycleSnapshot {
   reason: string
   /** Earliest returned increment, not a claim of continuous coverage. */
   observedFrom?: number
+  source?: 'gcp-standard-egress'
 }
 interface Point { time: number, value: number, count: number }
 

@@ -15,6 +15,25 @@ interface TrafficCounters {
 export function trafficAccounting(node: TrafficCounters | undefined, resetDay: number | undefined, snapshot: TrafficCycleSnapshot | null, configError: string | null = null) {
   const configured = Boolean(resetDay)
   const valid = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0
+  const providerEgress = snapshot?.source === 'gcp-standard-egress'
+  if (providerEgress) {
+    const ready = Boolean(node && configured && !configError && snapshot.status === 'ready' && valid(snapshot.up))
+    const used = ready ? snapshot.up : null
+    const limit = node?.traffic_limit ?? 0
+    const limited = valid(limit) && limit > 0
+    return {
+      configured,
+      ready,
+      available: ready,
+      basis: ready ? 'provider-egress' as const : 'unavailable' as const,
+      up: used,
+      down: null,
+      used,
+      percentage: used !== null && limited ? Math.min(100, used / limit * 100) : null,
+      remaining: used !== null && limited ? Math.max(0, limit - used) : null,
+      label: ready ? '公网出站' : '公网出站待更新',
+    }
+  }
   const ready = Boolean(node && configured && !configError && snapshot?.status === 'ready' && valid(snapshot.up) && valid(snapshot.down))
   const partial = Boolean(node && configured && !configError && snapshot?.status === 'partial' && valid(snapshot.up) && valid(snapshot.down))
   const up = ready || partial ? snapshot!.up : node && !configured && !configError ? node.net_total_up ?? 0 : null

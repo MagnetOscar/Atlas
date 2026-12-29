@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { NodeData } from '@/stores/nodes'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Button } from '@/components/ui/button'
 import { useNodeTraffic } from '@/composables/useNodeTraffic'
 import { saveTrafficReset } from '@/services/themeSettings.service'
@@ -13,6 +13,7 @@ const props = defineProps<{ node: NodeData }>()
 const app = useAppStore()
 const traffic = useNodeTraffic(() => props.node)
 const { schedule, resetDay, available, label, snapshot, used, basis, up, down, percentage, remaining } = traffic
+const breakdown = computed(() => basis.value === 'provider-egress' ? '公网出站' : `↑ ${formatBytesWithConfig(up.value ?? 0, app.byteDecimals)} / ↓ ${formatBytesWithConfig(down.value ?? 0, app.byteDecimals)}`)
 const selectedDay = ref('')
 const selectedZone = ref('Asia/Shanghai')
 const selectedTime = ref('00:00')
@@ -81,7 +82,7 @@ async function save() {
     </td>
     <td class="px-2 py-3">
       <span data-cycle-used :data-traffic-basis="basis" :data-traffic-used="resetDay ? used : null" :data-traffic-percentage="resetDay ? percentage : null" :data-traffic-remaining="remaining">{{ !resetDay ? '未设置' : available && used !== null ? `${basis === 'billing-cycle-partial' ? `${label} ` : ''}${formatBytesWithConfig(used, app.byteDecimals)}` : label }}</span>
-      <span v-if="available && resetDay" data-cycle-breakdown class="mt-1 block text-[10px] text-muted-foreground">↑ {{ formatBytesWithConfig(up ?? 0, app.byteDecimals) }} / ↓ {{ formatBytesWithConfig(down ?? 0, app.byteDecimals) }}</span>
+      <span v-if="available && resetDay" data-cycle-breakdown class="mt-1 block text-[10px] text-muted-foreground">{{ breakdown }}</span>
       <span v-if="remaining !== null && percentage !== null" data-cycle-quota class="mt-1 block text-[10px] text-muted-foreground">剩余 {{ formatBytesWithConfig(remaining, app.byteDecimals) }} · {{ percentage.toFixed(1) }}%</span>
       <span class="mt-1 block max-w-52 text-[10px] text-muted-foreground">{{ snapshot?.reason ?? '仅保留原始累计流量，不假定每月 1 日' }}</span>
     </td>
