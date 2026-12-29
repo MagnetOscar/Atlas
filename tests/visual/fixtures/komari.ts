@@ -45,6 +45,7 @@ export interface VisualFixtureOptions {
   earthArcMode?: 'auto' | 'persistent' | 'upstream' | 'off'
   upstreamTags?: boolean
   missingGeoNode?: boolean
+  globeLocations?: string[]
   loggedIn?: boolean
   generalCardKeys?: string[]
   detailMetricCardKeys?: string[]
@@ -127,6 +128,7 @@ function buildClients(options: VisualFixtureOptions = {}) {
       updated_at: FIXED_NOW,
       ...(index === 0 ? options.trafficFirstNode : {}),
       ...options.financeNodes?.[index],
+      ...(options.globeLocations ? { region: 'US', ipv4: '', ipv6: '', tags: options.globeLocations[index % options.globeLocations.length] } : {}),
     }]
   }))
 }

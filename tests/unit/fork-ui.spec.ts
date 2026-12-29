@@ -18,6 +18,7 @@ const mobileWidthContract = JSON.parse(readFileSync(resolve(root, 'tests/fixture
 const trafficUnitsContract = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/traffic-units-20261229.json'), 'utf8')) as { files: Record<string, { beforeSHA256: string, afterSHA256: string }>, nodeCardReverseEdits: Array<{ before: string, after: string }> }
 const providerEgressContract = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/provider-egress-ui.json'), 'utf8')) as { path: string, afterSHA256: string, edits: Array<{ before: string, after: string }> }
 const providerQuotaLabelContract = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/provider-quota-label-ui.json'), 'utf8')) as { afterSHA256: string, before: string, after: string }
+const globeLocationContract = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/globe-location-ui-20261229.json'), 'utf8')) as { components: Record<string, string>, protectedFiles: Record<string, string> }
 function beforeTrafficUnitFix(source: string): string {
   let value = source.replaceAll('\r\n', '\n')
   for (const edit of [...trafficUnitsContract.nodeCardReverseEdits].reverse()) {
@@ -31,8 +32,13 @@ function beforeMobileWidthFix(source: string): string {
 }
 const homeUiContract = {
   components: { ...homeUi005Contract.components, ...globeContract.components, ...pulseContract.components, ...billingContract.components, ...routeSpacingContract.components, ...mobileWidthContract.components },
-  protectedFiles: { ...homeUi005Contract.protectedFiles, ...globeContract.protectedFiles, ...pulseContract.protectedFiles, ...billingContract.protectedFiles, ...routeSpacingContract.protectedFiles, ...trafficDataContract.protectedFiles, ...mobileWidthContract.protectedFiles },
+  protectedFiles: { ...homeUi005Contract.protectedFiles, ...globeContract.protectedFiles, ...pulseContract.protectedFiles, ...billingContract.protectedFiles, ...routeSpacingContract.protectedFiles, ...trafficDataContract.protectedFiles, ...mobileWidthContract.protectedFiles, ...globeLocationContract.protectedFiles },
 }
+
+test('city marker restoration is limited to globe location data and automatic arc endpoints', () => {
+  expect(globeLocationContract.components).toEqual({})
+  expect(Object.keys(globeLocationContract.protectedFiles).sort()).toEqual(['src/composables/useNodeGeoClusters.ts', 'src/utils/earthArcs.ts'])
+})
 
 test('0.0.12 mobile width exception adds only the explicit carrier-panel child width rule', () => {
   const path = 'src/components/NodeCard.vue'

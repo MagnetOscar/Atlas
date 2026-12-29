@@ -5,6 +5,7 @@ import { useNodesStore } from '@/stores/nodes'
 import { formatCityNameZh } from '@/utils/cityNameHelper'
 import { getCoordByCode, getCountryCodeFromRegion } from '@/utils/geoHelper'
 import { lookupIpGeo } from '@/utils/ipGeoHelper'
+import { getNodeGlobeLocation } from '@/utils/nodeGlobeLocation'
 import { getRegionDisplayName } from '@/utils/regionHelper'
 
 interface UseNodeGeoClustersOptions {
@@ -26,6 +27,7 @@ export interface NodeGeoLocation {
   uuid: string
   clusterId: string
   coord: [number, number]
+  hub?: boolean
 }
 
 interface ClusterSummary {
@@ -41,6 +43,8 @@ const IP_GEO_LOOKUP_BATCH_SIZE = 8
 const IP_GEO_RETRY_INTERVAL_MS = 10 * 60 * 1000
 
 function nodeIpCandidates(node: NodeData): string[] {
+  if (getCountryCodeFromRegion(node.region) && getNodeGlobeLocation(node.tags))
+    return []
   return [...new Set([node.ipv4, node.ipv6].filter((ip): ip is string => Boolean(ip?.trim())))]
 }
 
@@ -107,8 +111,19 @@ export function useNodeGeoClusters(options: UseNodeGeoClustersOptions = {}) {
       await resolveNodeCities(nodes)
   }
 
-  function nodeClusterInfo(node: NodeData): { id: string, code: string, coord: [number, number], label: string, asn?: string, org?: string } | null {
+  function nodeClusterInfo(node: NodeData): { id: string, code: string, coord: [number, number], label: string, asn?: string, org?: string, hub?: boolean } | null {
     const countryCode = getCountryCodeFromRegion(node.region)
+    const preset = getNodeGlobeLocation(node.tags)
+    if (countryCode && preset) {
+      const coordId = preset.coord.map(value => String(value).replace('.', 'p')).join('-')
+      return {
+        id: `${countryCode.toLowerCase()}-loc-${coordId}`,
+        code: countryCode,
+        coord: preset.coord,
+        label: formatCityNameZh(preset.city) || preset.city,
+        hub: preset.hub,
+      }
+    }
     const geo = nodeIpCandidates(node)
       .map(ip => ipGeoMap.value.get(ip))
       .find((candidate): candidate is IpGeo => Boolean(candidate))
@@ -152,7 +167,7 @@ export function useNodeGeoClusters(options: UseNodeGeoClustersOptions = {}) {
       if (!info)
         continue
 
-      locationByNodeUuid.set(node.uuid, { uuid: node.uuid, clusterId: info.id, coord: info.coord })
+      locationByNodeUuid.set(node.uuid, { uuid: node.uuid, clusterId: info.id, coord: info.coord, hub: info.hub })
 
       let cluster = clustersById.get(info.id)
       if (!cluster) {
@@ -167,6 +182,14 @@ export function useNodeGeoClusters(options: UseNodeGeoClustersOptions = {}) {
 
       if (node.online)
         cluster.onlineServers += 1
+    }
+
+    // Keep the monitor's destination when its node is outside the selected group.
+    const hub = nodesStore.visibleNodes.find(node => getCountryCodeFromRegion(node.region) && getNodeGlobeLocation(node.tags)?.hub)
+    if (hub && !locationByNodeUuid.has(hub.uuid)) {
+      const info = nodeClusterInfo(hub)
+      if (info)
+        locationByNodeUuid.set(hub.uuid, { uuid: hub.uuid, clusterId: info.id, coord: info.coord, hub: true })
     }
 
     return {

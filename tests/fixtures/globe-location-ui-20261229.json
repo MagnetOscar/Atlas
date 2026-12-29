@@ -1,0 +1,8 @@
+{
+  "authorization": "User 2026-12-29: restore geographic markers and links to the monitoring server without changing the globe presentation.",
+  "components": {},
+  "protectedFiles": {
+    "src/composables/useNodeGeoClusters.ts": "099b5f8602dfc9506c7471d708c2710f9c0111feae192522a43f588a706534ed",
+    "src/utils/earthArcs.ts": "2e67f9060397ddf8e3506afcee0b6fe4ad4ee7d7048773a316e19f49f57cd671"
+  }
+}

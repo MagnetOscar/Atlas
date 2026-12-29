@@ -185,6 +185,26 @@ test('automatic earth arcs render without upstream tags', async ({ page }) => {
   await expect(page.locator('[data-earth-arc]')).toHaveCount(Number(await earth.getAttribute('data-earth-arc-count')))
 })
 
+test('city markers and their links render without node IP addresses', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await installKomariFixture(page, {
+    earthRenderer: 'tiled',
+    earthArcMode: 'auto',
+    globeLocations: [
+      'globe-location:37.3382|-121.8863|San Jose|hub',
+      'globe-location:37.3382|-121.8863|San Jose',
+      'globe-location:33.4484|-112.074|Phoenix',
+      'globe-location:39.0438|-77.4874|Ashburn',
+    ],
+  })
+  await openStablePage(page)
+
+  await expect(page.locator('.map-flag[href="/images/flags/US.svg"]')).toHaveCount(3)
+  await expect(page.locator('[data-earth-arc-count]')).toHaveAttribute('data-earth-arc-count', '2')
+  await expect(page.locator('[data-earth-arc]')).toHaveCount(2)
+  await expect(firstNodeCard(page)).not.toContainText('globe-location:')
+})
+
 for (const background of [
   { dark: false, color: 'rgb(248, 250, 252)', opacity: '0.4' },
   { dark: true, color: 'rgba(15, 23, 42, 0.5)', opacity: '1' },
