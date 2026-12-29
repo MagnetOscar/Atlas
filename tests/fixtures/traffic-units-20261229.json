@@ -1,0 +1,92 @@
+{
+  "authorization": "User authorized SI units for all Atlas network traffic and rates, including the metered estimator. Preserve visual layout, billing rates per byte and the original telemetry.",
+  "baseline": "2d79d7fd35a57ab870fa0a5429c4366899bf918f",
+  "files": {
+    "src/components/FinanceDetailsDialog.vue": {
+      "afterSHA256": "3be5ea6507fd777eff59f5e39dcc2f4e1f94561b29822ff08d6900d0b2b46898",
+      "beforeSHA256": "f6c4171763f94ac48366d1ca771fa1443b34f320e328751612c6a55a2a6d07e2"
+    },
+    "src/components/HealthSummaryPanel.vue": {
+      "afterSHA256": "1145e30b8e2cc0905f07ea10f8a325a8bc9dde92ddc30589b56514728500157b",
+      "beforeSHA256": "c564a08cc718c1c2730bce0b8be1a3ff104a8a2418338de431bf0f6c676d4f52"
+    },
+    "src/components/LoadChart.vue": {
+      "afterSHA256": "3c3cbbef8b50dd355556757c965ba004b318abd3411239e7d3bfbb69246d78b5",
+      "beforeSHA256": "01a981bee5fbc93afa6af0d41b47b681d580e56d9739ebca5e542fd3f8754a89"
+    },
+    "src/components/MetricSeriesChartCard.vue": {
+      "afterSHA256": "cf42982bc84c2a13892fa3b913aeea07cae4829f5a5b718003ae8de49b06361e",
+      "beforeSHA256": "118f522c1b6b1438505ab1e4e1dec24b20ee9475867922c1916625f917aadb65"
+    },
+    "src/components/NodeCard.vue": {
+      "afterSHA256": "687c0401fb2926a2d465e14f4291bcf7028796742fdcf9088cc8f27832a65be3",
+      "beforeSHA256": "2e8938e22756740710846bc1ccd32f6f3630543d33f1420838180b7ee67a5dd9"
+    },
+    "src/components/NodeComparePanel.vue": {
+      "afterSHA256": "630e49633ecb56f2ea7d0c8f0e5e2b0a3ee21c444a092ba46f7a20506aa3405a",
+      "beforeSHA256": "7c13aa9bc5357093ab5dc2f250dd8dcb7df543f7add788dccb64b752380f671b"
+    },
+    "src/components/NodeGeneralCards.vue": {
+      "afterSHA256": "372dbe1b1b5d8e3fe09a17e4b6a193dcc376056b211425470a38e89c9b60236b",
+      "beforeSHA256": "41953abd52ffcde62dd32f6d98a91c99897869fd7f87655381e5c314450b2a61"
+    },
+    "src/components/NodeList.vue": {
+      "afterSHA256": "21db6797649c7c41e8bc1071e135864fdfe7df127a64485d9db478084a24c9f1",
+      "beforeSHA256": "ee4529e438f5e3dca0c5492fb4721aae672c62b61650afeba9215af322e01659"
+    },
+    "src/components/NodeTrafficCell.vue": {
+      "afterSHA256": "3b4b04463cf69805bbe82d166825e6c4d8c1b352dc2cca485ff20589ab19e2c3",
+      "beforeSHA256": "a809847aab805f99871cdb9b0fbbe19bb697e606e6c054a35689cb0ef5aa8529"
+    },
+    "src/components/ProviderValuePanel.vue": {
+      "afterSHA256": "38a0031eaed8ce061fe374a1bafcbe71d53068039daf8d75b218e93288861fbe",
+      "beforeSHA256": "e4fee4aa708bca7051c280541b0326d33e2b8189c9cd29d6d03d5771d0f8b8c7"
+    },
+    "src/components/SnapshotExportPanel.vue": {
+      "afterSHA256": "7f145b28aa111af5f3cdc6eaa7a23bb840ec0adae83adb35b32ccfcbd2ed47e5",
+      "beforeSHA256": "3cbda20deafd908226d8191d78e1fdc2439ce5b351b7045f27bc27111bd24b89"
+    },
+    "src/components/TrafficCycleRow.vue": {
+      "afterSHA256": "180e7bc6e651b5b77b0453f3f3e1a7886ef0804b47f17174d1dc3470e28b8276",
+      "beforeSHA256": "625563645d14de1cf68d8238e8281ce0862515ac8ebef26204e0fb8ed2fc9810"
+    },
+    "src/components/TrafficProgress.vue": {
+      "afterSHA256": "56159e936d8d04f7dbd8ee7c8110a6b6c28e34bb9b41b82f17a60e4581894ab5",
+      "beforeSHA256": "744ae5ee61d4ee5ac1cf6e5b0270a3416afa764571d7e680d481ef6e988186d1"
+    },
+    "src/views/InstanceDetail.vue": {
+      "afterSHA256": "416aa4cde2f3b044e3e415e997dec2e321d5dd2d4d9da3ebfa7ee232c869601b",
+      "beforeSHA256": "b4416c47e53e45e854003dbd942e162bf9a7125a5df03c938a985ba6531e9312"
+    }
+  },
+  "nodeCardReverseEdits": [
+    {
+      "after": "import { useNodeTraffic } from '@/composables/useNodeTraffic'\nimport { useAppStore } from '@/stores/app'\nimport { formatBytesWithConfig, formatDateTime, getStatus, getUptimeDays } from '@/utils/helper'\nimport { getDiskPercentage, getMemoryPercentage, hasTrafficLimit } from '@/utils/nodeMetricsHelper'\nimport { getOSImage, getOSName } from '@/utils/osImageHelper'\nimport { getRegionCode, getRegionDisplayName } from '@/utils/regionHelper'\nimport { formatCurrencyValue, formatPriceWithCycle, getDaysUntilExpired, getExpireStatus, getRemainingValue, isFreePrice } from '@/utils/tagHelper'\nimport { formatTrafficBytesPerSecondWithConfig as formatBytesPerSecondWithConfig, formatTrafficBytesWithConfig } from '@/utils/trafficUnits'\n\nconst props = withDefaults(defineProps<{\n",
+      "before": "import { useNodeTraffic } from '@/composables/useNodeTraffic'\nimport { useAppStore } from '@/stores/app'\nimport { formatBytesPerSecondWithConfig, formatBytesWithConfig, formatDateTime, getStatus, getUptimeDays } from '@/utils/helper'\nimport { getDiskPercentage, getMemoryPercentage, hasTrafficLimit } from '@/utils/nodeMetricsHelper'\nimport { getOSImage, getOSName } from '@/utils/osImageHelper'\nimport { getRegionCode, getRegionDisplayName } from '@/utils/regionHelper'\nimport { formatCurrencyValue, formatPriceWithCycle, getDaysUntilExpired, getExpireStatus, getRemainingValue, isFreePrice } from '@/utils/tagHelper'\n\nconst props = withDefaults(defineProps<{\n"
+    },
+    {
+      "after": "\nconst formatBytes = (bytes: number) => formatBytesWithConfig(bytes, appStore.byteDecimals)\nconst formatTraffic = (bytes: number) => formatTrafficBytesWithConfig(bytes, appStore.byteDecimals)\nconst formatBytesPerSecond = (bytes: number) => formatBytesPerSecondWithConfig(bytes, appStore.byteDecimals)\nfunction formatConnectionCount(value: number | undefined): string {\n",
+      "before": "\nconst formatBytes = (bytes: number) => formatBytesWithConfig(bytes, appStore.byteDecimals)\nconst formatBytesPerSecond = (bytes: number) => formatBytesPerSecondWithConfig(bytes, appStore.byteDecimals)\nfunction formatConnectionCount(value: number | undefined): string {\n"
+    },
+    {
+      "after": "const trafficUsedPercentage = computed(() => percentage.value ?? 0)\nconst trafficPercentageText = computed(() => !trafficReady.value ? '\u2014' : hasTrafficLimit(props.node) ? `${trafficUsedPercentage.value.toFixed(1)}%` : '\u221e')\nconst trafficTooltip = computed(() => trafficBasis.value === 'machine-cumulative' ? '\u672a\u8bbe\u7f6e\u6d41\u91cf\u5468\u671f\uff1b\u6bd4\u4f8b\u4ec5\u4e3a\u7d2f\u8ba1\u53c2\u8003\uff0c\u4e0d\u662f\u5468\u671f\u914d\u989d\uff0c\u4e0d\u8ba1\u7b97\u5468\u671f\u5269\u4f59\u989d\u5ea6' : trafficBasis.value === 'billing-cycle-partial' ? trafficSnapshot.value!.reason : !trafficReady.value ? '\u5468\u671f\u5386\u53f2\u6570\u636e\u4e0d\u8db3\uff0c\u672a\u4f30\u7b97\u5269\u4f59\u989d\u5ea6' : trafficRemaining.value === null ? '\u672c\u5468\u671f\u7528\u91cf\uff1b\u672a\u8bbe\u7f6e\u6d41\u91cf\u4e0a\u9650' : `\u672c\u5468\u671f\u5269\u4f59 ${formatTraffic(trafficRemaining.value)}`)\n\nconst nodeMessage = computed(() => props.node.message?.trim() ?? '')\n",
+      "before": "const trafficUsedPercentage = computed(() => percentage.value ?? 0)\nconst trafficPercentageText = computed(() => !trafficReady.value ? '\u2014' : hasTrafficLimit(props.node) ? `${trafficUsedPercentage.value.toFixed(1)}%` : '\u221e')\nconst trafficTooltip = computed(() => trafficBasis.value === 'machine-cumulative' ? '\u672a\u8bbe\u7f6e\u6d41\u91cf\u5468\u671f\uff1b\u6bd4\u4f8b\u4ec5\u4e3a\u7d2f\u8ba1\u53c2\u8003\uff0c\u4e0d\u662f\u5468\u671f\u914d\u989d\uff0c\u4e0d\u8ba1\u7b97\u5468\u671f\u5269\u4f59\u989d\u5ea6' : trafficBasis.value === 'billing-cycle-partial' ? trafficSnapshot.value!.reason : !trafficReady.value ? '\u5468\u671f\u5386\u53f2\u6570\u636e\u4e0d\u8db3\uff0c\u672a\u4f30\u7b97\u5269\u4f59\u989d\u5ea6' : trafficRemaining.value === null ? '\u672c\u5468\u671f\u7528\u91cf\uff1b\u672a\u8bbe\u7f6e\u6d41\u91cf\u4e0a\u9650' : `\u672c\u5468\u671f\u5269\u4f59 ${formatBytes(trafficRemaining.value)}`)\n\nconst nodeMessage = computed(() => props.node.message?.trim() ?? '')\n"
+    },
+    {
+      "after": "                <Icon :icon=\"NODE_METRIC_ICONS.traffic\" data-node-metric-icon=\"traffic\" width=\"12\" height=\"12\" class=\"shrink-0 text-violet-500\" aria-hidden=\"true\" />\n                <span class=\"truncate\" :title=\"trafficTooltip\">{{ trafficLabel }}</span>\n              </span>\n              <span class=\"tabular-nums font-medium\" :class=\"trafficPercentageClass\">\n                {{ trafficPercentageText }}\n              </span>\n            </div>\n            <ProgressThin v-if=\"hasTrafficLimit(props.node)\" :percentage=\"trafficUsedPercentage\" :status=\"trafficStatus\" :height=\"4\" :class=\"!trafficReady && 'opacity-30'\" :aria-hidden=\"!trafficReady || undefined\" />\n            <div class=\"text-[11px] truncate\" data-machine-traffic :data-traffic-basis=\"trafficBasis\" :data-traffic-used=\"trafficUsed\" :data-traffic-percentage=\"percentage\" :data-traffic-remaining=\"trafficRemaining\" :title=\"trafficTooltip\" :class=\"trafficUsedPercentage >= 95 ? 'text-destructive' : 'text-muted-foreground'\">\n              {{ trafficUsed === null ? trafficLabel : formatTraffic(trafficUsed) }}\n              <template v-if=\"hasTrafficLimit(props.node)\">\n                / {{ formatTraffic(props.node.traffic_limit) }}\n              </template>\n              <template v-else>\n",
+      "before": "                <Icon :icon=\"NODE_METRIC_ICONS.traffic\" data-node-metric-icon=\"traffic\" width=\"12\" height=\"12\" class=\"shrink-0 text-violet-500\" aria-hidden=\"true\" />\n                <span class=\"truncate\" :title=\"trafficTooltip\">{{ trafficLabel }}</span>\n              </span>\n              <span class=\"tabular-nums font-medium\" :class=\"trafficPercentageClass\">\n                {{ trafficPercentageText }}\n              </span>\n            </div>\n            <ProgressThin v-if=\"hasTrafficLimit(props.node)\" :percentage=\"trafficUsedPercentage\" :status=\"trafficStatus\" :height=\"4\" :class=\"!trafficReady && 'opacity-30'\" :aria-hidden=\"!trafficReady || undefined\" />\n            <div class=\"text-[11px] truncate\" data-machine-traffic :data-traffic-basis=\"trafficBasis\" :data-traffic-used=\"trafficUsed\" :data-traffic-percentage=\"percentage\" :data-traffic-remaining=\"trafficRemaining\" :title=\"trafficTooltip\" :class=\"trafficUsedPercentage >= 95 ? 'text-destructive' : 'text-muted-foreground'\">\n              {{ trafficUsed === null ? trafficLabel : formatBytes(trafficUsed) }}\n              <template v-if=\"hasTrafficLimit(props.node)\">\n                / {{ formatBytes(props.node.traffic_limit) }}\n              </template>\n              <template v-else>\n"
+    },
+    {
+      "after": "                <Icon :icon=\"NODE_METRIC_ICONS.traffic\" data-node-metric-icon=\"traffic\" width=\"13\" height=\"13\" class=\"shrink-0 text-violet-500\" aria-hidden=\"true\" />\n                <span class=\"truncate\" :title=\"trafficTooltip\">{{ trafficLabel }}</span>\n              </span>\n              <span class=\"tabular-nums font-medium\" :class=\"trafficPercentageClass\">\n                {{ trafficPercentageText }}\n              </span>\n            </div>\n            <ProgressThin v-if=\"hasTrafficLimit(props.node)\" :percentage=\"trafficUsedPercentage\" :status=\"trafficStatus\" :height=\"4\" :class=\"!trafficReady && 'opacity-30'\" :aria-hidden=\"!trafficReady || undefined\" />\n            <div class=\"text-[11px] truncate\" data-machine-traffic :data-traffic-basis=\"trafficBasis\" :data-traffic-used=\"trafficUsed\" :data-traffic-percentage=\"percentage\" :data-traffic-remaining=\"trafficRemaining\" :title=\"trafficTooltip\" :class=\"trafficUsedPercentage >= 95 ? 'text-destructive' : 'text-muted-foreground'\">\n              {{ trafficUsed === null ? trafficLabel : formatTraffic(trafficUsed) }}\n              <template v-if=\"hasTrafficLimit(props.node)\">\n                / {{ formatTraffic(props.node.traffic_limit) }}\n              </template>\n              <template v-else>\n",
+      "before": "                <Icon :icon=\"NODE_METRIC_ICONS.traffic\" data-node-metric-icon=\"traffic\" width=\"13\" height=\"13\" class=\"shrink-0 text-violet-500\" aria-hidden=\"true\" />\n                <span class=\"truncate\" :title=\"trafficTooltip\">{{ trafficLabel }}</span>\n              </span>\n              <span class=\"tabular-nums font-medium\" :class=\"trafficPercentageClass\">\n                {{ trafficPercentageText }}\n              </span>\n            </div>\n            <ProgressThin v-if=\"hasTrafficLimit(props.node)\" :percentage=\"trafficUsedPercentage\" :status=\"trafficStatus\" :height=\"4\" :class=\"!trafficReady && 'opacity-30'\" :aria-hidden=\"!trafficReady || undefined\" />\n            <div class=\"text-[11px] truncate\" data-machine-traffic :data-traffic-basis=\"trafficBasis\" :data-traffic-used=\"trafficUsed\" :data-traffic-percentage=\"percentage\" :data-traffic-remaining=\"trafficRemaining\" :title=\"trafficTooltip\" :class=\"trafficUsedPercentage >= 95 ? 'text-destructive' : 'text-muted-foreground'\">\n              {{ trafficUsed === null ? trafficLabel : formatBytes(trafficUsed) }}\n              <template v-if=\"hasTrafficLimit(props.node)\">\n                / {{ formatBytes(props.node.traffic_limit) }}\n              </template>\n              <template v-else>\n"
+    },
+    {
+      "after": "                <div class=\"text-[11px] @max-[380px]/card:text-[10px] leading-tight text-muted-foreground flex items-center gap-1 min-w-0\" data-machine-direction=\"up\">\n                  <Icon icon=\"tabler:upload\" width=\"11\" height=\"11\" class=\"shrink-0\" />\n                  <span class=\"truncate min-w-0 tabular-nums\">{{ trafficUp === null ? '\u2014' : formatTraffic(trafficUp ?? 0) }}</span>\n                </div>\n                <div class=\"text-[11px] @max-[380px]/card:text-[10px] leading-tight text-muted-foreground flex items-center gap-1 min-w-0\" data-machine-direction=\"down\">\n                  <Icon icon=\"tabler:download\" width=\"11\" height=\"11\" class=\"shrink-0\" />\n                  <span class=\"truncate min-w-0 tabular-nums\">{{ trafficDown === null ? '\u2014' : formatTraffic(trafficDown ?? 0) }}</span>\n                </div>\n              </div>\n",
+      "before": "                <div class=\"text-[11px] @max-[380px]/card:text-[10px] leading-tight text-muted-foreground flex items-center gap-1 min-w-0\" data-machine-direction=\"up\">\n                  <Icon icon=\"tabler:upload\" width=\"11\" height=\"11\" class=\"shrink-0\" />\n                  <span class=\"truncate min-w-0 tabular-nums\">{{ trafficUp === null ? '\u2014' : formatBytes(trafficUp ?? 0) }}</span>\n                </div>\n                <div class=\"text-[11px] @max-[380px]/card:text-[10px] leading-tight text-muted-foreground flex items-center gap-1 min-w-0\" data-machine-direction=\"down\">\n                  <Icon icon=\"tabler:download\" width=\"11\" height=\"11\" class=\"shrink-0\" />\n                  <span class=\"truncate min-w-0 tabular-nums\">{{ trafficDown === null ? '\u2014' : formatBytes(trafficDown ?? 0) }}</span>\n                </div>\n              </div>\n"
+    },
+    {
+      "after": "            <div class=\"text-[11px] text-muted-foreground flex items-center gap-1\" data-machine-direction=\"up\">\n              <Icon icon=\"tabler:upload\" width=\"11\" height=\"11\" />\n              <span class=\"truncate min-w-0 overflow-hidden\">{{ trafficUp === null ? '\u2014' : formatTraffic(trafficUp ?? 0) }}</span>\n            </div>\n            <div class=\"text-[11px] text-muted-foreground flex items-center gap-1\" data-machine-direction=\"down\">\n              <Icon icon=\"tabler:download\" width=\"11\" height=\"11\" />\n              <span class=\"truncate min-w-0 overflow-hidden\">{{ trafficDown === null ? '\u2014' : formatTraffic(trafficDown ?? 0) }}</span>\n            </div>\n          </div>\n",
+      "before": "            <div class=\"text-[11px] text-muted-foreground flex items-center gap-1\" data-machine-direction=\"up\">\n              <Icon icon=\"tabler:upload\" width=\"11\" height=\"11\" />\n              <span class=\"truncate min-w-0 overflow-hidden\">{{ trafficUp === null ? '\u2014' : formatBytes(trafficUp ?? 0) }}</span>\n            </div>\n            <div class=\"text-[11px] text-muted-foreground flex items-center gap-1\" data-machine-direction=\"down\">\n              <Icon icon=\"tabler:download\" width=\"11\" height=\"11\" />\n              <span class=\"truncate min-w-0 overflow-hidden\">{{ trafficDown === null ? '\u2014' : formatBytes(trafficDown ?? 0) }}</span>\n            </div>\n          </div>\n"
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import type { NodeData } from '@/stores/nodes'
 import { isFreeNode } from '@/utils/tagHelper'
+import { BYTES_PER_TB } from '@/utils/trafficUnits'
 
 export type CurrencyCode = 'CNY' | 'USD' | 'HKD' | 'EUR' | 'GBP' | 'JPY' | 'RUB' | 'CHF' | 'INR' | 'VND' | 'THB' | 'CAD' | 'SGD'
 export type ExchangeRates = Record<CurrencyCode, number> & Record<string, number>
@@ -18,7 +19,6 @@ export interface MeteredEstimateSettings {
 
 export interface MeteredEstimate {
   trafficBytes: number
-  trafficTiB: number
   runtimeHours: number
   trafficCost: number
   timeCost: number
@@ -29,7 +29,8 @@ export interface MeteredEstimate {
 const OVERRIDES_KEY = 'komari_finance_exchange_rate_overrides_v1'
 const FINANCE_CURRENCY_KEY = 'fin_currency'
 const EXCLUDE_FREE_KEY = 'fin_exclude_free'
-const METERED_SETTINGS_KEY_PREFIX = 'theme:usage-estimator:v1:'
+const METERED_SETTINGS_KEY_PREFIX = 'theme:usage-estimator:v2:'
+const LEGACY_METERED_SETTINGS_KEY_PREFIX = 'theme:usage-estimator:v1:'
 export const MAX_ESTIMATE_INPUT = 1e12
 export const SUPPORTED_CURRENCIES: CurrencyCode[] = ['CNY', 'USD', 'HKD', 'EUR', 'GBP', 'JPY', 'RUB', 'CHF', 'INR', 'VND', 'THB', 'CAD', 'SGD']
 const MS_PER_DAY = 24 * 60 * 60 * 1000
@@ -140,7 +141,8 @@ export function getStoredMeteredEstimateSettings(nodeUuid: string): MeteredEstim
   }
 
   try {
-    const rawValue = getLocalStorageItem(`${METERED_SETTINGS_KEY_PREFIX}${nodeUuid}`)
+    const decimalSettings = getLocalStorageItem(`${METERED_SETTINGS_KEY_PREFIX}${nodeUuid}`)
+    const rawValue = decimalSettings ?? getLocalStorageItem(`${LEGACY_METERED_SETTINGS_KEY_PREFIX}${nodeUuid}`)
     if (!rawValue)
       return defaults
 
@@ -152,7 +154,8 @@ export function getStoredMeteredEstimateSettings(nodeUuid: string): MeteredEstim
     return {
       currency: normalizeCurrency(typeof value.currency === 'string' ? value.currency : defaults.currency),
       trafficMode,
-      trafficRate: normalizeOptionalCost(value.trafficRate),
+      // Convert a saved binary rate so the price of the same bytes stays equal.
+      trafficRate: normalizeOptionalCost(value.trafficRate) * (decimalSettings ? 1 : BYTES_PER_TB / 1024 ** 4),
       timeRate: normalizeOptionalCost(value.timeRate),
       manualHours: normalizeOptionalCost(value.manualHours),
       oneTimeFee: normalizeOptionalCost(value.oneTimeFee),
@@ -178,8 +181,10 @@ export function setStoredMeteredEstimateSettings(nodeUuid: string, settings: Met
 }
 
 export function clearStoredMeteredEstimateSettings(nodeUuid: string): void {
-  if (nodeUuid.trim())
+  if (nodeUuid.trim()) {
     removeLocalStorageItem(`${METERED_SETTINGS_KEY_PREFIX}${nodeUuid}`)
+    removeLocalStorageItem(`${LEGACY_METERED_SETTINGS_KEY_PREFIX}${nodeUuid}`)
+  }
 }
 
 export function calculateMeteredEstimate(node: NodeData, settings: MeteredEstimateSettings): MeteredEstimate {
@@ -200,15 +205,13 @@ export function calculateMeteredEstimate(node: NodeData, settings: MeteredEstima
   else if (settings.trafficMode === 'down')
     trafficBytes = down
 
-  const trafficTiB = trafficBytes / 1024 ** 4
   const runtimeHours = normalizeOptionalCost(settings.manualHours)
-  const trafficCost = trafficTiB * normalizeOptionalCost(settings.trafficRate)
+  const trafficCost = trafficBytes / BYTES_PER_TB * normalizeOptionalCost(settings.trafficRate)
   const timeCost = runtimeHours * normalizeOptionalCost(settings.timeRate)
   const oneTimeCost = normalizeOptionalCost(settings.oneTimeFee)
 
   return {
     trafficBytes,
-    trafficTiB,
     runtimeHours,
     trafficCost,
     timeCost,

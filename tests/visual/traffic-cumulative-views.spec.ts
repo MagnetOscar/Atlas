@@ -1,7 +1,7 @@
 import type { Download, Page } from '@playwright/test'
 import type { VisualFixtureOptions } from './fixtures/komari'
 import { expect, test } from '@playwright/test'
-import { formatBytesSplit, formatBytesWithConfig } from '../../src/utils/helper'
+import { formatTrafficBytesSplit as formatBytesSplit, formatTrafficBytesWithConfig as formatBytesWithConfig } from '../../src/utils/trafficUnits'
 import { installKomariFixture } from './fixtures/komari'
 
 const UUID = '00000000-0000-4000-8000-000000000001'

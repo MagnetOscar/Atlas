@@ -2,8 +2,8 @@
 import type { Page } from '@playwright/test'
 import type { VisualFixtureOptions } from './fixtures/komari'
 import { expect, test } from '@playwright/test'
-import { formatBytesSplit, formatBytesWithConfig } from '../../src/utils/helper'
 import { parseTrafficCycleConfig, trafficPeriod, trafficQueryRanges } from '../../src/utils/trafficCycle'
+import { formatTrafficBytesSplit as formatBytesSplit, formatTrafficBytesWithConfig as formatBytesWithConfig } from '../../src/utils/trafficUnits'
 import { installKomariFixture } from './fixtures/komari'
 
 const A = '00000000-0000-4000-8000-000000000001'

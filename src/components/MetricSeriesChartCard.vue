@@ -3,11 +3,12 @@ import { computed } from 'vue'
 import VChart from 'vue-echarts'
 import { CardX } from '@/components/ui/card-x'
 import { formatBytes } from '@/utils/helper'
+import { formatTrafficBytes } from '@/utils/trafficUnits'
 import MetricChartHeader from './MetricChartHeader.vue'
 import '@/utils/echarts'
 
 type MetricChartTone = 'rose' | 'amber' | 'emerald' | 'cyan' | 'sky' | 'violet' | 'orange' | 'slate'
-type MetricValueKind = 'bytes' | 'bytesPerSecond' | 'count' | 'milliseconds' | 'percent' | 'temperature'
+type MetricValueKind = 'bytes' | 'trafficBytes' | 'bytesPerSecond' | 'count' | 'milliseconds' | 'percent' | 'temperature'
 
 export interface MetricChartSeriesData {
   name: string
@@ -41,8 +42,10 @@ function formatMetricValue(value: number | null | undefined, kind: MetricValueKi
   switch (kind) {
     case 'bytes':
       return formatBytes(value)
+    case 'trafficBytes':
+      return formatTrafficBytes(value)
     case 'bytesPerSecond':
-      return `${formatBytes(value)}/s`
+      return `${formatTrafficBytes(value)}/s`
     case 'milliseconds':
       return `${value.toFixed(value >= 100 ? 0 : 1)} ms`
     case 'percent':

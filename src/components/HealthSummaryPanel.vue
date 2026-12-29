@@ -11,8 +11,9 @@ import { LOAD_RECORD_MAX_COUNT, PING_RECORD_MAX_COUNT } from '@/constants/load'
 import { loadLoadRecords, loadPingRecords } from '@/services/history.service'
 import { analyzeDiskPrediction } from '@/services/prediction.service'
 import { useAppStore } from '@/stores/app'
-import { formatBytesPerSecondWithConfig, formatBytesWithConfig } from '@/utils/helper'
+import { formatBytesWithConfig } from '@/utils/helper'
 import { getRealtimeTotalSpeed, getTrafficUsed, getTrafficUsedPercentage } from '@/utils/nodeMetricsHelper'
+import { formatTrafficBytesPerSecondWithConfig as formatBytesPerSecondWithConfig } from '@/utils/trafficUnits'
 
 interface HealthRangeOption {
   key: 'day' | 'week' | 'month' | 'all'

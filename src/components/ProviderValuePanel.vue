@@ -9,6 +9,7 @@ import { useAppStore } from '@/stores/app'
 import * as financeHelper from '@/utils/financeHelper'
 import { formatBytesWithConfig } from '@/utils/helper'
 import { hasFreeNodeTag } from '@/utils/tagHelper'
+import { BYTES_PER_GB, formatTrafficBytesWithConfig } from '@/utils/trafficUnits'
 
 interface NodeValueRow {
   key: string
@@ -86,6 +87,10 @@ function formatBytes(bytes: number): string {
   return formatBytesWithConfig(bytes, appStore.byteDecimals)
 }
 
+function formatTraffic(bytes: number): string {
+  return formatTrafficBytesWithConfig(bytes, appStore.byteDecimals)
+}
+
 function formatRankValue(row: NodeValueRow, key: SortKey): string {
   switch (key) {
     case 'monthlyCostNative': return formatCost(row.monthlyCostNative, row.node.currency)
@@ -117,7 +122,7 @@ const nodeRows = computed<NodeValueRow[]>(() => props.nodes
     const memoryBytes = Math.max(0, node.mem_total || 0)
     const trafficBytes = getTrafficComparableBytes(node)
     const memoryGb = memoryBytes / 1024 ** 3
-    const trafficGb = trafficBytes / 1024 ** 3
+    const trafficGb = trafficBytes / BYTES_PER_GB
 
     return {
       key: node.uuid,
@@ -311,7 +316,7 @@ function sortMark(key: SortKey): string {
             </td>
             <td class="px-2 py-3 text-xs text-muted-foreground">
               <div>{{ row.cpuCores }} {{ row.cpuCoreLabel }} · {{ formatBytes(row.memoryBytes) }} 内存</div>
-              <div>流量配额 {{ row.trafficBytes > 0 ? formatBytes(row.trafficBytes) : '未统计' }}</div>
+              <div>流量配额 {{ row.trafficBytes > 0 ? formatTraffic(row.trafficBytes) : '未统计' }}</div>
             </td>
           </tr>
         </tbody>

@@ -15,11 +15,12 @@ import { ProgressThin } from '@/components/ui/progress-thin'
 import { useNodeCarrierPingSource } from '@/composables/useNodeCarrierPingSource'
 import { useNodeTraffic } from '@/composables/useNodeTraffic'
 import { useAppStore } from '@/stores/app'
-import { formatBytesPerSecondWithConfig, formatBytesWithConfig, formatDateTime, getStatus, getUptimeDays } from '@/utils/helper'
+import { formatBytesWithConfig, formatDateTime, getStatus, getUptimeDays } from '@/utils/helper'
 import { getDiskPercentage, getMemoryPercentage, hasTrafficLimit } from '@/utils/nodeMetricsHelper'
 import { getOSImage, getOSName } from '@/utils/osImageHelper'
 import { getRegionCode, getRegionDisplayName } from '@/utils/regionHelper'
 import { formatCurrencyValue, formatPriceWithCycle, getDaysUntilExpired, getExpireStatus, getRemainingValue, isFreePrice } from '@/utils/tagHelper'
+import { formatTrafficBytesPerSecondWithConfig as formatBytesPerSecondWithConfig, formatTrafficBytesWithConfig } from '@/utils/trafficUnits'
 
 const props = withDefaults(defineProps<{
   node: NodeData
@@ -84,6 +85,7 @@ const nodeCardCarrierPingPanelClass = computed(() => {
 })
 
 const formatBytes = (bytes: number) => formatBytesWithConfig(bytes, appStore.byteDecimals)
+const formatTraffic = (bytes: number) => formatTrafficBytesWithConfig(bytes, appStore.byteDecimals)
 const formatBytesPerSecond = (bytes: number) => formatBytesPerSecondWithConfig(bytes, appStore.byteDecimals)
 function formatConnectionCount(value: number | undefined): string {
   return props.node.online && typeof value === 'number' && Number.isFinite(value) && value >= 0
@@ -121,7 +123,7 @@ const { used: trafficUsed, percentage, remaining: trafficRemaining, label: traff
 const trafficReady = computed(() => trafficAvailable.value && trafficBasis.value !== 'billing-cycle-partial')
 const trafficUsedPercentage = computed(() => percentage.value ?? 0)
 const trafficPercentageText = computed(() => !trafficReady.value ? '—' : hasTrafficLimit(props.node) ? `${trafficUsedPercentage.value.toFixed(1)}%` : '∞')
-const trafficTooltip = computed(() => trafficBasis.value === 'machine-cumulative' ? '未设置流量周期；比例仅为累计参考，不是周期配额，不计算周期剩余额度' : trafficBasis.value === 'billing-cycle-partial' ? trafficSnapshot.value!.reason : !trafficReady.value ? '周期历史数据不足，未估算剩余额度' : trafficRemaining.value === null ? '本周期用量；未设置流量上限' : `本周期剩余 ${formatBytes(trafficRemaining.value)}`)
+const trafficTooltip = computed(() => trafficBasis.value === 'machine-cumulative' ? '未设置流量周期；比例仅为累计参考，不是周期配额，不计算周期剩余额度' : trafficBasis.value === 'billing-cycle-partial' ? trafficSnapshot.value!.reason : !trafficReady.value ? '周期历史数据不足，未估算剩余额度' : trafficRemaining.value === null ? '本周期用量；未设置流量上限' : `本周期剩余 ${formatTraffic(trafficRemaining.value)}`)
 
 const nodeMessage = computed(() => props.node.message?.trim() ?? '')
 const nodeMessageTooltip = computed(() => {
@@ -351,9 +353,9 @@ function hasRegion(region: string | null | undefined): boolean {
             </div>
             <ProgressThin v-if="hasTrafficLimit(props.node)" :percentage="trafficUsedPercentage" :status="trafficStatus" :height="4" :class="!trafficReady && 'opacity-30'" :aria-hidden="!trafficReady || undefined" />
             <div class="text-[11px] truncate" data-machine-traffic :data-traffic-basis="trafficBasis" :data-traffic-used="trafficUsed" :data-traffic-percentage="percentage" :data-traffic-remaining="trafficRemaining" :title="trafficTooltip" :class="trafficUsedPercentage >= 95 ? 'text-destructive' : 'text-muted-foreground'">
-              {{ trafficUsed === null ? trafficLabel : formatBytes(trafficUsed) }}
+              {{ trafficUsed === null ? trafficLabel : formatTraffic(trafficUsed) }}
               <template v-if="hasTrafficLimit(props.node)">
-                / {{ formatBytes(props.node.traffic_limit) }}
+                / {{ formatTraffic(props.node.traffic_limit) }}
               </template>
               <template v-else>
                 / ∞
@@ -421,9 +423,9 @@ function hasRegion(region: string | null | undefined): boolean {
             </div>
             <ProgressThin v-if="hasTrafficLimit(props.node)" :percentage="trafficUsedPercentage" :status="trafficStatus" :height="4" :class="!trafficReady && 'opacity-30'" :aria-hidden="!trafficReady || undefined" />
             <div class="text-[11px] truncate" data-machine-traffic :data-traffic-basis="trafficBasis" :data-traffic-used="trafficUsed" :data-traffic-percentage="percentage" :data-traffic-remaining="trafficRemaining" :title="trafficTooltip" :class="trafficUsedPercentage >= 95 ? 'text-destructive' : 'text-muted-foreground'">
-              {{ trafficUsed === null ? trafficLabel : formatBytes(trafficUsed) }}
+              {{ trafficUsed === null ? trafficLabel : formatTraffic(trafficUsed) }}
               <template v-if="hasTrafficLimit(props.node)">
-                / {{ formatBytes(props.node.traffic_limit) }}
+                / {{ formatTraffic(props.node.traffic_limit) }}
               </template>
               <template v-else>
                 / ∞
@@ -461,11 +463,11 @@ function hasRegion(region: string | null | undefined): boolean {
                 <span class="text-[10px] leading-none text-muted-foreground/70">总流量</span>
                 <div class="text-[11px] @max-[380px]/card:text-[10px] leading-tight text-muted-foreground flex items-center gap-1 min-w-0" data-machine-direction="up">
                   <Icon icon="tabler:upload" width="11" height="11" class="shrink-0" />
-                  <span class="truncate min-w-0 tabular-nums">{{ trafficUp === null ? '—' : formatBytes(trafficUp ?? 0) }}</span>
+                  <span class="truncate min-w-0 tabular-nums">{{ trafficUp === null ? '—' : formatTraffic(trafficUp ?? 0) }}</span>
                 </div>
                 <div class="text-[11px] @max-[380px]/card:text-[10px] leading-tight text-muted-foreground flex items-center gap-1 min-w-0" data-machine-direction="down">
                   <Icon icon="tabler:download" width="11" height="11" class="shrink-0" />
-                  <span class="truncate min-w-0 tabular-nums">{{ trafficDown === null ? '—' : formatBytes(trafficDown ?? 0) }}</span>
+                  <span class="truncate min-w-0 tabular-nums">{{ trafficDown === null ? '—' : formatTraffic(trafficDown ?? 0) }}</span>
                 </div>
               </div>
 
@@ -541,11 +543,11 @@ function hasRegion(region: string | null | undefined): boolean {
           <div class="flex flex-col gap-0.5 rounded-lg bg-slate-500/5 min-w-0 overflow-hidden" :class="nodeCardMetricBoxClass">
             <div class="text-[11px] text-muted-foreground flex items-center gap-1" data-machine-direction="up">
               <Icon icon="tabler:upload" width="11" height="11" />
-              <span class="truncate min-w-0 overflow-hidden">{{ trafficUp === null ? '—' : formatBytes(trafficUp ?? 0) }}</span>
+              <span class="truncate min-w-0 overflow-hidden">{{ trafficUp === null ? '—' : formatTraffic(trafficUp ?? 0) }}</span>
             </div>
             <div class="text-[11px] text-muted-foreground flex items-center gap-1" data-machine-direction="down">
               <Icon icon="tabler:download" width="11" height="11" />
-              <span class="truncate min-w-0 overflow-hidden">{{ trafficDown === null ? '—' : formatBytes(trafficDown ?? 0) }}</span>
+              <span class="truncate min-w-0 overflow-hidden">{{ trafficDown === null ? '—' : formatTraffic(trafficDown ?? 0) }}</span>
             </div>
           </div>
 
