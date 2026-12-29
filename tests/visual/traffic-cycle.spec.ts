@@ -10,7 +10,12 @@ const A = '00000000-0000-4000-8000-000000000001'
 const B = '00000000-0000-4000-8000-000000000002'
 const GIB = 1024 ** 3
 const NOW = '2026-11-12T04:00:00.000Z'
-async function fixture(page: Page, options: { configured?: boolean, dark?: boolean, size?: string, missing?: boolean, mode?: VisualFixtureOptions['trafficLimitType'], guest?: boolean, largeLifetime?: boolean, providerEgress?: boolean, nodeTrafficGuard?: boolean } = {}) {
+test('home quota displays the exact 200 GiB entitlement as 214.75 decimal GB', async ({ page }) => {
+  await installKomariFixture(page, { firstNodeName: 'Exact quota', trafficFirstNode: { traffic_limit: 200 * GIB }, themeSettings: { hideEarth: true, visitorInfoEnabled: false }, noPingTasks: true })
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: '查看节点 Exact quota 详情', exact: true }).locator('[data-machine-traffic]')).toContainText('214.75 GB')
+})
+async function fixture(page: Page, options: { configured?: boolean, dark?: boolean, size?: string, missing?: boolean, mode?: VisualFixtureOptions['trafficLimitType'], guest?: boolean, largeLifetime?: boolean, providerEgress?: boolean, nodeTrafficGuard?: boolean, ociQuota?: boolean } = {}) {
   const state = {
     settings: { themeMode: options.dark ? 'dark' : 'light', hideEarth: true, hideGeneralCard: true, visitorInfoEnabled: false, rpcTransportMode: 'http', disablePageAnimation: true, nodeCardSize: options.size ?? 'compact', transitCarrierPingRules: 'PRESERVE_RELAY', displayCurrency: 'SGD', unknownFuture: { untouched: true }, trafficCycleConfig: JSON.stringify({ version: 1, timeZone: 'Asia/Shanghai', nodes: options.configured === false ? {} : { [A]: { resetDay: 18 }, [B]: { resetDay: 5 } } }), returnRoutesVisible: true, returnRouteConfig: JSON.stringify({ version: 1, nodes: { [A]: { manual: { unicom: { label: '10099', updatedAt: NOW }, telecom: { label: 'CN2GIA', updatedAt: NOW }, mobile: { label: 'CMI2', updatedAt: NOW } }, auto: {} } } }) } as Record<string, unknown>,
     writes: [] as Record<string, unknown>[],
@@ -19,9 +24,9 @@ async function fixture(page: Page, options: { configured?: boolean, dark?: boole
     failAfterCommit: false,
     loggedIn: !options.guest,
   }
-  if (options.providerEgress || options.nodeTrafficGuard) {
+  if (options.providerEgress || options.nodeTrafficGuard || options.ociQuota) {
     const cycle = JSON.parse(String(state.settings.trafficCycleConfig))
-    cycle.nodes[A].quotaSource = options.providerEgress ? 'gcp-standard-egress' : 'node-traffic-guard'
+    cycle.nodes[A].quotaSource = options.providerEgress ? 'gcp-standard-egress' : options.ociQuota ? 'oci-billed-egress' : 'node-traffic-guard'
     state.settings.trafficCycleConfig = JSON.stringify(cycle)
   }
   await installKomariFixture(page, { themeShort: 'Atlas', loggedIn: !options.guest, dark: options.dark, hideEarth: true, firstNodeName: 'Wendy', userTags: 'CN2GIA<blue>;10099<red>;长标签用于截断与悬停完整展示abcdefghijklmnopqrstuvwxyz', trafficNow: NOW, trafficLimitType: options.mode, themeSettings: state.settings, noPingTasks: true, largeLifetimeTraffic: options.largeLifetime, ...(options.largeLifetime ? { trafficFirstNode: { traffic_limit: 1024 * GIB }, detailMetricCardKeys: ['totalTraffic', 'trafficQuota'] } : {}) })
@@ -111,6 +116,24 @@ test('missing provider feed never falls back to this node’s NIC quota', async 
   await page.goto('/')
   await expect(card(page).locator('[data-machine-traffic]')).toContainText('数据不足')
   await expect(card(page).locator('[data-machine-traffic]')).not.toHaveAttribute('data-traffic-used')
+  expect(state.queries.some(query => query.entity_id === A)).toBe(false)
+})
+
+test('OCI feed displays only official outbound and never queries the NIC quota', async ({ page }) => {
+  const state = await fixture(page, { ociQuota: true, mode: 'sum' })
+  await page.route(`**/assets/atlas-quota-${A}.json`, route => route.fulfill({ json: {
+    schema: 1,
+    node: A,
+    source: 'oci-billed-egress',
+    unit: 'GB Months',
+    ...trafficPeriod(18, Date.parse(NOW)),
+    measured: Date.parse(NOW) - 60000,
+    quantityGb: 12.3456,
+  } }))
+  await page.goto('/')
+  const quota = card(page).locator('[data-machine-traffic]')
+  await expect(quota).toHaveAttribute('data-traffic-used', '12345600000')
+  await expect(quota).toHaveAttribute('data-traffic-basis', 'provider-egress')
   expect(state.queries.some(query => query.entity_id === A)).toBe(false)
 })
 

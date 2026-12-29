@@ -20,7 +20,7 @@ import { getDiskPercentage, getMemoryPercentage, hasTrafficLimit } from '@/utils
 import { getOSImage, getOSName } from '@/utils/osImageHelper'
 import { getRegionCode, getRegionDisplayName } from '@/utils/regionHelper'
 import { formatCurrencyValue, formatPriceWithCycle, getDaysUntilExpired, getExpireStatus, getRemainingValue, isFreePrice } from '@/utils/tagHelper'
-import { formatTrafficBytesPerSecondWithConfig as formatBytesPerSecondWithConfig, formatTrafficBytesWithConfig } from '@/utils/trafficUnits'
+import { formatTrafficBytesPerSecondWithConfig as formatBytesPerSecondWithConfig, formatTrafficBytesWithConfig, formatTrafficQuota } from '@/utils/trafficUnits'
 
 const props = withDefaults(defineProps<{
   node: NodeData
@@ -355,7 +355,7 @@ function hasRegion(region: string | null | undefined): boolean {
             <div class="text-[11px] truncate" data-machine-traffic :data-traffic-basis="trafficBasis" :data-traffic-used="trafficUsed" :data-traffic-percentage="percentage" :data-traffic-remaining="trafficRemaining" :title="trafficTooltip" :class="trafficUsedPercentage >= 95 ? 'text-destructive' : 'text-muted-foreground'">
               {{ trafficUsed === null ? trafficLabel : formatTraffic(trafficUsed) }}
               <template v-if="hasTrafficLimit(props.node)">
-                / {{ formatTraffic(props.node.traffic_limit) }}
+                / {{ formatTrafficQuota(props.node.traffic_limit, appStore.byteDecimals) }}
               </template>
               <template v-else>
                 / ∞
@@ -425,7 +425,7 @@ function hasRegion(region: string | null | undefined): boolean {
             <div class="text-[11px] truncate" data-machine-traffic :data-traffic-basis="trafficBasis" :data-traffic-used="trafficUsed" :data-traffic-percentage="percentage" :data-traffic-remaining="trafficRemaining" :title="trafficTooltip" :class="trafficUsedPercentage >= 95 ? 'text-destructive' : 'text-muted-foreground'">
               {{ trafficUsed === null ? trafficLabel : formatTraffic(trafficUsed) }}
               <template v-if="hasTrafficLimit(props.node)">
-                / {{ formatTraffic(props.node.traffic_limit) }}
+                / {{ formatTrafficQuota(props.node.traffic_limit, appStore.byteDecimals) }}
               </template>
               <template v-else>
                 / ∞

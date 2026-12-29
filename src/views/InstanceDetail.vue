@@ -27,7 +27,7 @@ import { getOSImage, getOSName } from '@/utils/osImageHelper'
 import { getRegionCode, getRegionDisplayName } from '@/utils/regionHelper'
 import { formatPrice, formatPriceWithCycle, getExpireStatus, getExpireText, isFreePrice } from '@/utils/tagHelper'
 
-import { formatTrafficBytesPerSecondWithConfig as formatBytesPerSecondWithConfig, formatTrafficBytesWithConfig } from '@/utils/trafficUnits'
+import { formatTrafficBytesPerSecondWithConfig as formatBytesPerSecondWithConfig, formatTrafficBytesWithConfig, formatTrafficQuota } from '@/utils/trafficUnits'
 
 const LoadChart = defineAsyncComponent(() => import('@/components/LoadChart.vue'))
 const PingChart = defineAsyncComponent(() => import('@/components/PingChart.vue'))
@@ -306,7 +306,7 @@ const { used: trafficUsed, percentage: trafficUsedPercentage, remaining: traffic
 const hasTrafficLimit = computed(() => (data.value?.traffic_limit ?? 0) > 0)
 const trafficUsageText = computed(() => {
   const usedText = trafficUsed.value === null ? trafficLabel.value : formatTraffic(trafficUsed.value)
-  const quota = hasTrafficLimit.value ? formatTraffic(data.value?.traffic_limit ?? 0) : '∞（无限流量）'
+  const quota = hasTrafficLimit.value ? formatTrafficQuota(data.value?.traffic_limit ?? 0, appStore.byteDecimals) : '∞（无限流量）'
   const scope = trafficBasis.value === 'machine-cumulative' ? '累计参考' : trafficLabel.value
   return `${scope} ${usedText} / ${quota}${trafficRemaining.value === null ? '' : ` · 剩余 ${formatTraffic(trafficRemaining.value)}`}`
 })
