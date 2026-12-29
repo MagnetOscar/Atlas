@@ -39,12 +39,14 @@ export function trafficAccounting(node: TrafficCounters | undefined, resetDay: n
   const up = ready || partial ? snapshot!.up : node && !configured && !configError ? node.net_total_up ?? 0 : null
   const down = ready || partial ? snapshot!.down : node && !configured && !configError ? node.net_total_down ?? 0 : null
   const available = valid(up) && valid(down)
-  const used = available ? trafficByMode(up, down, node?.traffic_limit_type) : null
+  const mode = node?.traffic_limit_type
+  const used = available ? trafficByMode(up, down, mode) : null
   const limit = node?.traffic_limit ?? 0
   const limited = Number.isFinite(limit) && limit > 0
   const percentage = available && !partial && used !== null && limited ? Math.min(100, Math.max(0, used / limit * 100)) : null
   const remaining = ready && used !== null && limited ? Math.max(0, limit - used) : null
   const basis = ready ? 'billing-cycle' : partial ? 'billing-cycle-partial' : available && !configured ? 'machine-cumulative' : 'unavailable'
   const label = configError ? '数据不足' : !node ? '读取中' : !configured ? available ? '累计流量' : '数据不足' : snapshot?.status === 'loading' || !snapshot ? '读取中' : ready ? '本周期已用' : partial ? '已记录（不完整）' : '数据不足'
-  return { configured, ready, available, basis, up: available ? up : null, down: available ? down : null, used, percentage, remaining, label }
+  const guardOutboundOnly = snapshot?.source === 'node-traffic-guard' && mode === 'up'
+  return { configured, ready, available, basis, up: available ? up : null, down: available && !guardOutboundOnly ? down : null, used, percentage, remaining, label }
 }

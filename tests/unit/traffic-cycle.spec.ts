@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { nodeGuardQuotaSnapshot } from '../../src/utils/nodeGuardQuota'
 import { providerEgressSnapshot } from '../../src/utils/providerEgress'
 import { formatScheduleTime, schedulePeriod, validSchedule, validTimeZone } from '../../src/utils/resetSchedule'
 import { compactReturnRoute, premiumManualRoute, returnRouteTime } from '../../src/utils/returnRouteDisplay'
@@ -28,6 +29,23 @@ test('GCP egress uses the provider bytes and never substitutes NIC totals', () =
     })
   }
   expect(providerEgressSnapshot({ ...sample, bytes: 0 }, A, period, now)).toMatchObject({ status: 'ready', up: 0 })
+})
+
+test('node guard counts both directions at the provider boundary and retains incomplete status', () => {
+  const schedule = { resetDay: 17, timeZone: 'Asia/Shanghai', hour: 11, minute: 37, second: 58 }
+  const now = at('2027-01-17T03:38:00Z')
+  const period = trafficPeriod(schedule, now)
+  expect(period.start).toBe(at('2027-01-17T03:37:58Z'))
+  const sample = { schema: 1, source: 'node-traffic-guard', node: A, ...period, measured: now - 1000, up: 6_100, down: 1_700, complete: false }
+  const node = { net_total_up: 2_000_000, net_total_down: 900_000, traffic_limit_type: 'sum', traffic_limit: 10_000 }
+  expect(trafficAccounting(node, 17, nodeGuardQuotaSnapshot(sample, A, period, now))).toMatchObject({ used: 7_800, remaining: null, basis: 'billing-cycle-partial' })
+  expect(trafficAccounting(node, 17, nodeGuardQuotaSnapshot({ ...sample, complete: true }, A, period, now))).toMatchObject({ used: 7_800, remaining: 2_200, basis: 'billing-cycle' })
+  expect(trafficAccounting({ ...node, traffic_limit_type: 'up' }, 17, nodeGuardQuotaSnapshot({ ...sample, complete: true }, A, period, now))).toMatchObject({ used: 6_100, remaining: 3_900, down: null, basis: 'billing-cycle' })
+  for (const invalid of [null, { ...sample, down: -1 }, { ...sample, node: B }, { ...sample, measured: now + 60_000 }, { ...sample, ...trafficPeriod(schedule, period.start - 1) }]) {
+    const later = now + 9000
+    expect(trafficAccounting(node, 17, nodeGuardQuotaSnapshot(invalid, A, period, later))).toMatchObject({ used: null, basis: 'unavailable' })
+  }
+  expect(nodeGuardQuotaSnapshot(sample, A, period, now + 300_000).status).toBe('insufficient')
 })
 for (const day of [1, 5, 18, 28, 29, 30, 31]) {
   const date = `2026-10-${String(day).padStart(2, '0')}T00:00:00+08:00`
