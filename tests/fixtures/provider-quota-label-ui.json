@@ -1,0 +1,6 @@
+{
+  "authorization": "Use the existing quota label and normal up/down breakdown for GCP nodes.",
+  "afterSHA256": "e7c25b87132f18603f8a55125e5f4b1cc3a9e925ff0ca5393cce492948a8b8b4",
+  "before": "const breakdown = computed(() => basis.value === 'provider-egress' ? '\u516c\u7f51\u51fa\u7ad9' : `\u2191 ${formatBytesWithConfig(up.value ?? 0, app.byteDecimals)} / \u2193 ${formatBytesWithConfig(down.value ?? 0, app.byteDecimals)}`)",
+  "after": "const breakdown = computed(() => `\u2191 ${formatBytesWithConfig(up.value ?? 0, app.byteDecimals)} / \u2193 ${down.value === null ? '\u2014' : formatBytesWithConfig(down.value, app.byteDecimals)}`)"
+}

@@ -17,6 +17,7 @@ const routeSpacingContract = JSON.parse(readFileSync(resolve(root, 'tests/fixtur
 const mobileWidthContract = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/home-ui-0.0.12.json'), 'utf8')) as { components: Record<string, string>, protectedFiles: Record<string, string>, allowedStyle: string }
 const trafficUnitsContract = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/traffic-units-20261229.json'), 'utf8')) as { files: Record<string, { beforeSHA256: string, afterSHA256: string }>, nodeCardReverseEdits: Array<{ before: string, after: string }> }
 const providerEgressContract = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/provider-egress-ui.json'), 'utf8')) as { path: string, afterSHA256: string, edits: Array<{ before: string, after: string }> }
+const providerQuotaLabelContract = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/provider-quota-label-ui.json'), 'utf8')) as { afterSHA256: string, before: string, after: string }
 function beforeTrafficUnitFix(source: string): string {
   let value = source.replaceAll('\r\n', '\n')
   for (const edit of [...trafficUnitsContract.nodeCardReverseEdits].reverse()) {
@@ -57,6 +58,9 @@ test('network SI formatting is limited to the explicitly reviewed display surfac
     let source = readFileSync(resolve(root, path), 'utf8').replaceAll('\r\n', '\n')
     if (path === providerEgressContract.path) {
       expect(providerEgressContract.path).toBe('src/components/TrafficCycleRow.vue')
+      expect(digest(source)).toBe(providerQuotaLabelContract.afterSHA256)
+      expect(source.split(providerQuotaLabelContract.after)).toHaveLength(2)
+      source = source.replace(providerQuotaLabelContract.after, providerQuotaLabelContract.before)
       expect(digest(source)).toBe(providerEgressContract.afterSHA256)
       for (const edit of providerEgressContract.edits) {
         expect(source.split(edit.after)).toHaveLength(2)

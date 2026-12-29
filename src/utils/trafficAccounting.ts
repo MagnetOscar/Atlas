@@ -31,7 +31,7 @@ export function trafficAccounting(node: TrafficCounters | undefined, resetDay: n
       used,
       percentage: used !== null && limited ? Math.min(100, used / limit * 100) : null,
       remaining: used !== null && limited ? Math.max(0, limit - used) : null,
-      label: ready ? '公网出站' : '公网出站待更新',
+      label: ready ? '本周期已用' : '数据不足',
     }
   }
   const ready = Boolean(node && configured && !configError && snapshot?.status === 'ready' && valid(snapshot.up) && valid(snapshot.down))

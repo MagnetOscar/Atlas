@@ -13,7 +13,7 @@ const props = defineProps<{ node: NodeData }>()
 const app = useAppStore()
 const traffic = useNodeTraffic(() => props.node)
 const { schedule, resetDay, available, label, snapshot, used, basis, up, down, percentage, remaining } = traffic
-const breakdown = computed(() => basis.value === 'provider-egress' ? '公网出站' : `↑ ${formatBytesWithConfig(up.value ?? 0, app.byteDecimals)} / ↓ ${formatBytesWithConfig(down.value ?? 0, app.byteDecimals)}`)
+const breakdown = computed(() => `↑ ${formatBytesWithConfig(up.value ?? 0, app.byteDecimals)} / ↓ ${down.value === null ? '—' : formatBytesWithConfig(down.value, app.byteDecimals)}`)
 const selectedDay = ref('')
 const selectedZone = ref('Asia/Shanghai')
 const selectedTime = ref('00:00')
